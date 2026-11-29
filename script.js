@@ -27,6 +27,7 @@ const searchInput = document.getElementById("searchInput");
 const productCount = document.getElementById("productCount");
 const noResults = document.getElementById("noResults");
 const categoryFilters = document.getElementById("categoryFilters");
+const navCategories = document.getElementById("navCategories");
 const storeCategories = ["Shtëpi", "Për fëmijë", "Mjete pune", "Dekore", "Teknologji"];
 let activeCategory = "";
 
@@ -103,6 +104,15 @@ function renderCategoryFilters() {
             `<button class="category-filter${activeCategory === category ? " active" : ""}" type="button" data-category-filter="${escapeProductHtml(category)}" aria-pressed="${activeCategory === category}">${escapeProductHtml(category)}</button>`
         ))
     ].join("");
+
+    if (navCategories) {
+        navCategories.innerHTML = [
+            `<a href="#produkter" class="${activeCategory ? "" : "active"}" data-category-filter="">Të gjitha</a>`,
+            ...categories.map((category) => (
+                `<a href="#produkter" class="${activeCategory === category ? "active" : ""}" data-category-filter="${escapeProductHtml(category)}">${escapeProductHtml(category)}</a>`
+            ))
+        ].join("");
+    }
 }
 
 function setupProductSearch() {
@@ -111,6 +121,22 @@ function setupProductSearch() {
     if (!searchInput.dataset.productSearchBound) {
         searchInput.addEventListener("input", updateProductResults);
         searchInput.dataset.productSearchBound = "true";
+    }
+    if (navCategories && !navCategories.dataset.categoryFiltersBound) {
+        navCategories.addEventListener("click", (event) => {
+            const link = event.target instanceof Element
+                ? event.target.closest("[data-category-filter]")
+                : null;
+            if (!link) return;
+            activeCategory = link.dataset.categoryFilter || "";
+            renderCategoryFilters();
+            updateProductResults();
+            if (nav && menuToggle) {
+                nav.classList.remove("active");
+                menuToggle.textContent = "☰";
+            }
+        });
+        navCategories.dataset.categoryFiltersBound = "true";
     }
     if (categoryFilters && !categoryFilters.dataset.categoryFiltersBound) {
         categoryFilters.addEventListener("click", (event) => {
