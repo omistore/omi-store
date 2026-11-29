@@ -6254,3 +6254,15 @@ footer {
 .back-to-top:hover {
     background: #55117f;
 }
+
+/* Mobile: header and dropdown menu share one purple */
+@media (max-width: 599px) {
+    .header,
+    .nav {
+        background: #4a1275;
+    }
+
+    .cart-count {
+        border-color: #4a1275;
+    }
+}
