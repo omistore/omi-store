@@ -6245,3 +6245,12 @@ footer {
         background: rgba(255, 255, 255, 0.08);
     }
 }
+
+/* Back-to-top button matches the purple of the buy buttons */
+.back-to-top {
+    background: #6a1b9a;
+}
+
+.back-to-top:hover {
+    background: #55117f;
+}
