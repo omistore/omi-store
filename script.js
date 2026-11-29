@@ -27,46 +27,10 @@ const searchInput = document.getElementById("searchInput");
 const productCount = document.getElementById("productCount");
 const noResults = document.getElementById("noResults");
 const categoryFilters = document.getElementById("categoryFilters");
-const navCategories = document.getElementById("navCategories");
-const storeCategories = ["Shtëpi", "Për fëmijë", "Mjete pune", "Dekore", "Teknologji"];
 let activeCategory = "";
 
-function normalizeCategoryText(value) {
-    return String(value ?? "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
-}
-
-function getProductCategory(name, category) {
-    const categoryText = String(category ?? "").trim();
-    const normalizedCategory = normalizeCategoryText(categoryText);
-    const knownCategory = storeCategories.find(
-        (item) => normalizeCategoryText(item) === normalizedCategory
-    );
-    if (knownCategory) return knownCategory;
-
-    if (!categoryText || normalizedCategory === "te tjera") {
-        const productName = normalizeCategoryText(name);
-        if (productName.includes("go kart") || productName.includes("femije")) {
-            return "Për fëmijë";
-        }
-        if (productName.includes("sprej izolues") || productName.includes("riparues carjesh")) {
-            return "Mjete pune";
-        }
-        if (productName.includes("cakmak")) return "Teknologji";
-        if (
-            productName.includes("porte sigurie") ||
-            productName.includes("raft per banjo") ||
-            productName.includes("drita solare") ||
-            productName.includes("perde pvc")
-        ) {
-            return "Shtëpi";
-        }
-    }
-
-    return categoryText || "Të tjera";
+function getProductCategory(category) {
+    return String(category ?? "").trim() || "Të tjera";
 }
 
 function updateProductResults() {
@@ -91,7 +55,7 @@ function updateProductResults() {
 function renderCategoryFilters() {
     if (!categoryFilters) return;
 
-    const categories = [...storeCategories];
+    const categories = [];
     document.querySelectorAll(".product").forEach((product) => {
         const category = product.dataset.category?.trim();
         if (category && !categories.includes(category)) categories.push(category);
@@ -104,15 +68,6 @@ function renderCategoryFilters() {
             `<button class="category-filter${activeCategory === category ? " active" : ""}" type="button" data-category-filter="${escapeProductHtml(category)}" aria-pressed="${activeCategory === category}">${escapeProductHtml(category)}</button>`
         ))
     ].join("");
-
-    if (navCategories) {
-        navCategories.innerHTML = [
-            `<a href="#produkter" class="${activeCategory ? "" : "active"}" data-category-filter="">Të gjitha</a>`,
-            ...categories.map((category) => (
-                `<a href="#produkter" class="${activeCategory === category ? "active" : ""}" data-category-filter="${escapeProductHtml(category)}">${escapeProductHtml(category)}</a>`
-            ))
-        ].join("");
-    }
 }
 
 function setupProductSearch() {
@@ -121,22 +76,6 @@ function setupProductSearch() {
     if (!searchInput.dataset.productSearchBound) {
         searchInput.addEventListener("input", updateProductResults);
         searchInput.dataset.productSearchBound = "true";
-    }
-    if (navCategories && !navCategories.dataset.categoryFiltersBound) {
-        navCategories.addEventListener("click", (event) => {
-            const link = event.target instanceof Element
-                ? event.target.closest("[data-category-filter]")
-                : null;
-            if (!link) return;
-            activeCategory = link.dataset.categoryFilter || "";
-            renderCategoryFilters();
-            updateProductResults();
-            if (nav && menuToggle) {
-                nav.classList.remove("active");
-                menuToggle.textContent = "☰";
-            }
-        });
-        navCategories.dataset.categoryFiltersBound = "true";
     }
     if (categoryFilters && !categoryFilters.dataset.categoryFiltersBound) {
         categoryFilters.addEventListener("click", (event) => {
@@ -200,7 +139,7 @@ async function loadProductsFromSupabase() {
                 : (product.specifications || "");
             const imageUrls = window.OmiSupabase.getProductImages(product);
             const image = imageUrls[0] || "logo.png";
-            const category = getProductCategory(product.name, product.category);
+            const category = getProductCategory(product.category);
             const badge = oldPrice && oldPrice > price ? "Oferta" : category;
 
             return `

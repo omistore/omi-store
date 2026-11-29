@@ -108,6 +108,13 @@
     .product-row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .mini-btn { border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); padding: 7px 9px; font-size: 12px; font-weight: 800; }
     .mini-btn.danger { border-color: #f0c7c2; color: var(--danger); }
+    .category-manager { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .category-manager h2 { font-size: 16px; }
+    .category-manager p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .category-admin-list { display: grid; gap: 8px; margin-top: 12px; }
+    .category-admin-row { display: grid; grid-template-columns: minmax(140px, 1fr) auto auto; align-items: center; gap: 8px; padding: 9px; border: 1px solid var(--border); border-radius: 8px; }
+    .category-admin-row small { color: var(--muted); white-space: nowrap; }
+    .category-admin-actions { display: flex; gap: 6px; }
     .stock-low { color: var(--danger) !important; font-weight: 800; }
     .empty { padding: 34px 16px; color: var(--muted); text-align: center; }
     .error { min-height: 18px; margin-top: 8px; color: var(--danger); font-size: 12px; }
@@ -145,6 +152,8 @@
       .product-row { grid-template-columns: 20px 58px 1fr; }
       .product-row img { width: 58px; height: 58px; }
       .product-row-actions { grid-column: 1/-1; justify-content: flex-start; }
+      .category-admin-row { grid-template-columns: 1fr; }
+      .category-admin-actions { flex-wrap: wrap; }
       .bulk-bar { align-items: flex-start; flex-direction: column; }
       .dialog-actions { flex-wrap: wrap; }
     }
@@ -245,9 +254,9 @@
               <div class="field full"><label for="productDescription">Përshkrimi</label><textarea id="productDescription"></textarea></div>
               <div class="field full"><label for="productSpecs">Specifikat (me presje)</label><input id="productSpecs" placeholder="Ngjyra: e zezë, Material: metal" /></div>
               <div class="field">
-                <label for="productCategory">Kategoria</label>
-                <input id="productCategory" list="productCategoryOptions" maxlength="80" placeholder="Kategoria" />
-                <datalist id="productCategoryOptions"><option value="Shtëpi"><option value="Për fëmijë"><option value="Mjete pune"><option value="Dekore"><option value="Teknologji"></datalist>
+                <label for="productCategory">Kategoria *</label>
+                <input id="productCategory" list="productCategoryOptions" maxlength="80" placeholder="Kategoria" required />
+                <datalist id="productCategoryOptions"></datalist>
               </div>
               <div class="field"><label for="productStock">Sasia në stok *</label><input id="productStock" type="number" min="0" step="1" value="0" required /></div>
               <div class="field full check"><input id="productActive" type="checkbox" checked /><label for="productActive">Produkt aktiv</label></div>
@@ -272,6 +281,7 @@
               </div>
             </div>
             <div class="product-list" id="productList"></div>
+            <section class="category-manager" id="categoryManager" aria-labelledby="categoryManagerTitle"></section>
           </section>
         </div>
       </section>
@@ -331,7 +341,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./supabase-config.js"></script>
-  <script src="./supabase-client.js?v=4"></script>
+  <script src="./supabase-client.js?v=5"></script>
   <script>
     const login = document.getElementById("login");
     const panel = document.getElementById("panel");
@@ -573,12 +583,41 @@
       popup.print();
     }
 
+    function getProductCategories() {
+      return [...new Set(products.map((product) => String(product.category ?? "").trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "sq"));
+    }
+    function renderCategoryManager(categories) {
+      const manager = document.getElementById("categoryManager");
+      document.getElementById("productCategoryOptions").innerHTML = [...new Set([...categories, "Të tjera"])]
+        .map((category) => `<option value="${escapeHtml(category)}"></option>`).join("");
+      manager.innerHTML = `
+        <div>
+          <h2 id="categoryManagerTitle">Menaxho kategoritë</h2>
+          <p>Ndryshimi i emrit përditëson produktet që e përdorin. Fshirja i kalon te “Të tjera”, që është kategori rezervë dhe nuk mund të fshihet.</p>
+        </div>
+        <div class="category-admin-list">
+          ${categories.length ? categories.map((category) => {
+            const productCount = products.filter((product) => product.category === category).length;
+            const isFallbackCategory = category === "Të tjera";
+            return `<div class="category-admin-row" data-category-row>
+              <input class="control" type="text" maxlength="80" data-category-name value="${escapeHtml(category)}" aria-label="Emri i kategorisë ${escapeHtml(category)}" />
+              <small>${productCount} produkte</small>
+              <div class="category-admin-actions">
+                <button class="mini-btn" type="button" data-category-action="rename" data-category="${escapeHtml(category)}">Ruaj emrin</button>
+                <button class="mini-btn danger" type="button" data-category-action="delete" data-category="${escapeHtml(category)}"${isFallbackCategory ? " disabled title='Kategoria rezervë nuk mund të fshihet'" : ""}>Fshi</button>
+              </div>
+            </div>`;
+          }).join("") : '<div class="empty">Nuk ka kategori për t’u menaxhuar.</div>'}
+        </div>`;
+    }
     function renderProducts() {
-      const visible = filteredProducts();
-      const categories = [...new Set(products.map((product) => product.category).filter(Boolean))].sort((a,b) => a.localeCompare(b, "sq"));
+      const categories = getProductCategories();
       const categoryFilter = document.getElementById("productCategoryFilter");
       const selectedCategory = categoryFilter.value;
       categoryFilter.innerHTML = `<option value="">Të gjitha kategoritë</option>${categories.map((category) => `<option${category === selectedCategory ? " selected" : ""}>${escapeHtml(category)}</option>`).join("")}`;
+      renderCategoryManager(categories);
+      const visible = filteredProducts();
       document.getElementById("productList").innerHTML = visible.length ? visible.map((product) => {
         const images = window.OmiSupabase.getProductImages(product);
         return `<article class="product-row">
@@ -594,6 +633,46 @@
       }));
       document.querySelectorAll("[data-product-action]").forEach((button) => button.addEventListener("click", handleProductAction));
       updateBulkBar();
+    }
+    async function handleCategoryAction(event) {
+      const button = event.target instanceof Element
+        ? event.target.closest("[data-category-action]")
+        : null;
+      if (!button || button.disabled) return;
+
+      const category = button.dataset.category;
+      const action = button.dataset.categoryAction;
+      const row = button.closest("[data-category-row]");
+      const nameInput = row?.querySelector("[data-category-name]");
+      if (!category || !nameInput || (action === "delete" && category === "Të tjera")) return;
+
+      const affectedProducts = products.filter((product) => product.category === category);
+      const destination = action === "rename" ? nameInput.value.trim() : "Të tjera";
+      if (!destination) {
+        toast("Shkruani emrin e ri të kategorisë.");
+        nameInput.focus();
+        return;
+      }
+      if (destination === category) return;
+      if (action === "delete" && !confirm(`Të fshihet kategoria "${category}"? ${affectedProducts.length} produktet e saj do të kalojnë te “Të tjera”.`)) return;
+      if (action === "rename" && products.some((product) => product.category === destination)) {
+        if (!confirm(`Kategoria "${destination}" ekziston. ${affectedProducts.length} produktet do të bashkohen me të. Të vazhdohet?`)) return;
+      }
+
+      button.disabled = true;
+      try {
+        await window.OmiSupabase.updateProductCategory(category, destination);
+        products = products.map((product) => product.category === category
+          ? { ...product, category: destination }
+          : product);
+        recordAudit(action === "delete" ? "Fshirje kategorie" : "Ndryshim kategorie", category, destination);
+        renderProducts();
+        toast(action === "delete" ? "Kategoria u fshi; produktet kaluan te “Të tjera”." : "Emri i kategorisë u ruajt.");
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        button.disabled = false;
+      }
     }
     function updateBulkBar() {
       document.getElementById("bulkBar").classList.toggle("show", selectedProducts.size > 0);
@@ -832,6 +911,7 @@
       document.getElementById("productError").textContent = "";
     });
     document.getElementById("cancelEdit").addEventListener("click", resetProductForm);
+    document.getElementById("categoryManager").addEventListener("click", handleCategoryAction);
     document.getElementById("productForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!editingName && selectedImageFiles.length === 0) {

@@ -6290,34 +6290,3 @@ footer {
     background: #ffd43b;
     color: #3a0754;
 }
-
-/* Categories inside the mobile menu */
-.nav-categories {
-    display: none;
-}
-
-@media (max-width: 599px) {
-    .nav .nav-categories {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 8px;
-        padding: 0 4px 6px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-    }
-
-    .nav .nav-categories a {
-        width: auto;
-        padding: 7px 14px;
-        border: 1px solid rgba(255, 255, 255, 0.35);
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-    }
-
-    .nav .nav-categories a.active {
-        border-color: #ffd43b;
-        background: #ffd43b;
-        color: #3a0754;
-    }
-}

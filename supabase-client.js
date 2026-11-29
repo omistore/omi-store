@@ -335,6 +335,25 @@
     if (!Array.isArray(rows) || rows.length === 0) throw new Error("Produkti nuk u përditësua.");
   }
 
+  async function updateProductCategory(category, newCategory) {
+    const { url, anonKey } = getConfig();
+    const session = await getValidSession();
+    const params = new URLSearchParams({ category: `eq.${category}`, select: "id" });
+    const response = await fetch(`${url}/rest/v1/store_products?${params}`, {
+      method: "PATCH",
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify({ category: newCategory })
+    });
+    const rows = await readResponse(response);
+    if (!Array.isArray(rows) || rows.length === 0) throw new Error("Kategoria nuk u përditësua. Rifreskoni të dhënat dhe provoni përsëri.");
+    return rows.length;
+  }
+
   async function deleteProduct(product) {
     const { url, anonKey } = getConfig();
     const session = await getValidSession();
@@ -400,6 +419,7 @@
     deleteProductImages,
     createProduct,
     updateProduct,
+    updateProductCategory,
     deleteProduct
   };
 })();
