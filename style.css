@@ -6276,3 +6276,9 @@ footer {
     cursor: not-allowed;
     transform: none;
 }
+
+/* Out-of-stock button: yellow frame */
+.btn-buy:disabled,
+.btn-buy:disabled:hover {
+    border: 2px solid #ffd43b;
+}
