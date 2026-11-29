@@ -6266,3 +6266,13 @@ footer {
         border-color: #4a1275;
     }
 }
+
+/* Out-of-stock button: dark purple with yellow text, readable but clearly inactive */
+.btn-buy:disabled,
+.btn-buy:disabled:hover {
+    background: #2e0a45;
+    color: #ffd43b;
+    opacity: 1;
+    cursor: not-allowed;
+    transform: none;
+}
