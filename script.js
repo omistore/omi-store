@@ -187,7 +187,7 @@ async function loadProductsFromSupabase() {
                         <h3>${escapeProductHtml(product.name)}</h3>
                         <button class="product-details-button" type="button">Shiko detajet</button>
                         <div class="price">${oldPrice && oldPrice > price ? `<del>${oldPrice.toFixed(2).replace(".00", "")}€</del> ` : ""}${price.toFixed(2).replace(".00", "")}€</div>
-                        <button class="btn-buy add-to-cart" type="button" data-product="${escapeProductHtml(product.name)}"${stock <= 0 ? " disabled" : ""}>${stock <= 0 ? "Nuk ka në stok" : "Shto në shportë"}</button>
+                        <button class="btn-buy add-to-cart" type="button" data-product="${escapeProductHtml(product.name)}"${stock <= 0 ? " disabled" : ""}>${stock <= 0 ? "Jashtë stokut" : "Shto në shportë"}</button>
                     </div>
                 </article>`;
         }).join("");

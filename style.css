@@ -6282,3 +6282,11 @@ footer {
 .btn-buy:disabled:hover {
     border: 2px solid #ffd43b;
 }
+
+/* Out-of-stock button: yellow with purple text */
+.btn-buy:disabled,
+.btn-buy:disabled:hover {
+    border-color: #ffd43b;
+    background: #ffd43b;
+    color: #3a0754;
+}
