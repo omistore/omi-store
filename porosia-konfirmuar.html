@@ -140,6 +140,7 @@
       <div class="order-number" id="orderNumber">OMI-XXXXXXXX</div>
       <div class="detail-row"><span>Emri</span><strong id="customerName">-</strong></div>
       <div class="detail-row"><span>Qyteti</span><strong id="customerCity">-</strong></div>
+      <div class="detail-row"><span>Dërgesa</span><strong id="shippingFee">-</strong></div>
       <div class="detail-row"><span>Pagesa</span><strong id="paymentType">-</strong></div>
       <div class="detail-row"><span>Totali</span><strong id="orderTotal">0€</strong></div>
     </div>
@@ -155,6 +156,7 @@
       document.getElementById("orderNumber").textContent = `Porosia: ${order.orderNumber}`;
       document.getElementById("customerName").textContent = order.name;
       document.getElementById("customerCity").textContent = order.city;
+      document.getElementById("shippingFee").textContent = order.shippingFee || "-";
       document.getElementById("paymentType").textContent = order.payment;
       document.getElementById("orderTotal").textContent = order.total;
     }

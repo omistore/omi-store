@@ -111,6 +111,8 @@
     .category-manager { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
     .category-manager h2 { font-size: 16px; }
     .category-manager p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .category-create-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: #faf8fb; }
+    .category-create-form .primary-btn { min-height: 40px; }
     .category-admin-list { display: grid; gap: 8px; margin-top: 12px; }
     .category-admin-row { display: grid; grid-template-columns: minmax(140px, 1fr) auto auto; align-items: center; gap: 8px; padding: 9px; border: 1px solid var(--border); border-radius: 8px; }
     .category-admin-row small { color: var(--muted); white-space: nowrap; }
@@ -154,6 +156,7 @@
       .product-row-actions { grid-column: 1/-1; justify-content: flex-start; }
       .category-admin-row { grid-template-columns: 1fr; }
       .category-admin-actions { flex-wrap: wrap; }
+      .category-create-form { grid-template-columns: 1fr; }
       .bulk-bar { align-items: flex-start; flex-direction: column; }
       .dialog-actions { flex-wrap: wrap; }
     }
@@ -353,6 +356,7 @@
     let products = [];
     let orders = [];
     let siteSettings = {};
+    const defaultStoreCategories = ["Për shtëpinë", "Mjete pune", "Dekore", "Për fëmijë", "Elektrike"];
     let selectedProducts = new Set();
 
     function escapeHtml(value) {
@@ -363,6 +367,9 @@
     function formatDate(value) { return value ? new Date(value).toLocaleString("sq-AL") : "—"; }
     function formatPrice(value) { return `${Number(value || 0).toFixed(2).replace(".00", "")}€`; }
     function normalize(value) { return String(value ?? "").toLocaleLowerCase("sq").trim(); }
+    function normalizeCategoryName(value) {
+      return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sq").trim();
+    }
     function statusClass(value) { return String(value ?? "").replaceAll(" ", "-"); }
     function getAudit() {
       try { return JSON.parse(localStorage.getItem(auditStorageKey) || "[]"); } catch { return []; }
@@ -503,8 +510,8 @@
       document.getElementById("orderDialogTitle").textContent = `Porosia ${order.order_number}`;
       document.getElementById("orderDialogBody").innerHTML = `
         <div class="detail-grid">
-          <div class="detail-box"><h3>Klienti</h3><p><strong>${escapeHtml(order.customer?.name)}</strong></p><p>${escapeHtml(order.customer?.phone)}</p><p>${escapeHtml(order.customer?.city)}</p><p>${escapeHtml(order.customer?.address)}</p>${order.customer?.note ? `<p>Shënim: ${escapeHtml(order.customer.note)}</p>` : ""}</div>
-          <div class="detail-box"><h3>Porosia</h3><p>Data: ${escapeHtml(formatDate(order.created_at))}</p><p>Statusi: ${escapeHtml(order.status)}</p><p>Pagesa: ${escapeHtml(order.payment)}</p><p><strong>Totali: ${escapeHtml(formatPrice(order.total))}</strong></p></div>
+          <div class="detail-box"><h3>Klienti</h3><p><strong>${escapeHtml(order.customer?.name)}</strong></p><p>${escapeHtml(order.customer?.phone)}</p><p>${escapeHtml(order.customer?.country || "Kosovë")}</p><p>${escapeHtml(order.customer?.city)}</p><p>${escapeHtml(order.customer?.address)}</p>${order.customer?.note ? `<p>Shënim: ${escapeHtml(order.customer.note)}</p>` : ""}</div>
+          <div class="detail-box"><h3>Porosia</h3><p>Data: ${escapeHtml(formatDate(order.created_at))}</p><p>Statusi: ${escapeHtml(order.status)}</p><p>Pagesa: ${escapeHtml(order.payment)}</p><p>Dërgesa: ${escapeHtml(formatPrice(order.shipping_fee || (order.customer?.country === "Kosovë" ? 2 : 5)))}</p><p><strong>Totali: ${escapeHtml(formatPrice(order.total))}</strong></p></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Produkti</th><th>Sasia</th><th>Çmimi</th><th>Totali</th></tr></thead><tbody>${(order.items || []).map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.quantity)}</td><td>${escapeHtml(formatPrice(item.price))}</td><td>${escapeHtml(formatPrice(Number(item.price) * Number(item.quantity)))}</td></tr>`).join("")}</tbody></table></div>
         <div class="dialog-actions"><button class="secondary-btn" type="button" data-copy-order="${escapeHtml(order.order_number)}">Kopjo porosinë</button><button class="primary-btn" type="button" data-print-order="${escapeHtml(order.order_number)}">Printo</button></div>`;
@@ -520,6 +527,7 @@
         <form class="order-edit-form" id="orderEditForm">
           <div class="field"><label for="editName">Emri</label><input id="editName" name="name" required minlength="2" maxlength="120" value="${escapeHtml(order.customer?.name)}" /></div>
           <div class="field"><label for="editPhone">Telefoni</label><input id="editPhone" name="phone" required minlength="5" maxlength="40" value="${escapeHtml(order.customer?.phone)}" /></div>
+          <div class="field"><label for="editCountry">Vendi</label><select id="editCountry" name="country" required><option value="Kosovë"${order.customer?.country === "Kosovë" ? " selected" : ""}>Kosovë</option><option value="Shqipëri"${order.customer?.country === "Shqipëri" ? " selected" : ""}>Shqipëri</option><option value="Maqedoni"${order.customer?.country === "Maqedoni" ? " selected" : ""}>Maqedoni</option></select></div>
           <div class="field"><label for="editCity">Qyteti</label><input id="editCity" name="city" required minlength="2" maxlength="120" value="${escapeHtml(order.customer?.city)}" /></div>
           <div class="field"><label for="editAddress">Adresa</label><input id="editAddress" name="address" required minlength="3" maxlength="240" value="${escapeHtml(order.customer?.address)}" /></div>
           <div class="field"><label for="editNote">Shënim</label><textarea id="editNote" name="note" maxlength="500">${escapeHtml(order.customer?.note)}</textarea></div>
@@ -537,15 +545,22 @@
         ...order.customer,
         name: values.name.trim(),
         phone: values.phone.trim(),
+        country: values.country,
         city: values.city.trim(),
         address: values.address.trim(),
         note: values.note.trim()
       };
+      const subtotal = (order.items || []).reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
+      const shippingFee = customer.country === "Kosovë" ? 2 : 5;
+      const totals = {
+        total: subtotal + shippingFee
+      };
       const submit = form.querySelector("[type=submit]");
       submit.disabled = true;
       try {
-        await window.OmiSupabase.updateOrderDetails(order.order_number, customer);
+        await window.OmiSupabase.updateOrderDetails(order.order_number, customer, totals);
         order.customer = customer;
+        Object.assign(order, totals);
         recordAudit("Ndryshim porosie", order.order_number, customer.name);
         renderOrders();
         openOrderDialog(order.order_number);
@@ -571,31 +586,45 @@
       }
     }
     async function copyOrder(order) {
-      const text = `Porosia ${order.order_number}\nKlienti: ${order.customer?.name}\nTelefon: ${order.customer?.phone}\nAdresa: ${order.customer?.city}, ${order.customer?.address}\n\n${(order.items || []).map((item) => `${item.name} x ${item.quantity} = ${formatPrice(item.price * item.quantity)}`).join("\n")}\n\nTotali: ${formatPrice(order.total)}\nStatusi: ${order.status}`;
+      const text = `Porosia ${order.order_number}\nKlienti: ${order.customer?.name}\nTelefon: ${order.customer?.phone}\nVendi: ${order.customer?.country || "Kosovë"}\nAdresa: ${order.customer?.city}, ${order.customer?.address}\n\n${(order.items || []).map((item) => `${item.name} x ${item.quantity} = ${formatPrice(item.price * item.quantity)}`).join("\n")}\n\nDërgesa: ${formatPrice(order.shipping_fee || (order.customer?.country === "Kosovë" ? 2 : 5))}\nTotali: ${formatPrice(order.total)}\nStatusi: ${order.status}`;
       await navigator.clipboard.writeText(text);
       toast("Porosia u kopjua.");
     }
     function printOrder(order) {
       const popup = window.open("", "_blank", "width=760,height=800");
-      popup.document.write(`<html><head><title>${escapeHtml(order.order_number)}</title><style>body{font:14px Arial;padding:30px;color:#222}h1{color:#3a0754}.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:bold;text-align:right;margin-top:20px}</style></head><body><h1>OMI STORE</h1><h2>${escapeHtml(order.order_number)}</h2><p>${escapeHtml(formatDate(order.created_at))}</p><h3>Klienti</h3><p>${escapeHtml(order.customer?.name)}<br>${escapeHtml(order.customer?.phone)}<br>${escapeHtml(order.customer?.city)}, ${escapeHtml(order.customer?.address)}</p><h3>Produktet</h3>${(order.items || []).map((item) => `<div class="row"><span>${escapeHtml(item.name)} × ${escapeHtml(item.quantity)}</span><strong>${escapeHtml(formatPrice(item.price * item.quantity))}</strong></div>`).join("")}<div class="total">Totali: ${escapeHtml(formatPrice(order.total))}</div><p>Statusi: ${escapeHtml(order.status)}</p><p>Pagesa: ${escapeHtml(order.payment)}</p></body></html>`);
+      popup.document.write(`<html><head><title>${escapeHtml(order.order_number)}</title><style>body{font:14px Arial;padding:30px;color:#222}h1{color:#3a0754}.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:bold;text-align:right;margin-top:20px}</style></head><body><h1>OMI STORE</h1><h2>${escapeHtml(order.order_number)}</h2><p>${escapeHtml(formatDate(order.created_at))}</p><h3>Klienti</h3><p>${escapeHtml(order.customer?.name)}<br>${escapeHtml(order.customer?.phone)}<br>${escapeHtml(order.customer?.country || "Kosovë")}<br>${escapeHtml(order.customer?.city)}, ${escapeHtml(order.customer?.address)}</p><h3>Produktet</h3>${(order.items || []).map((item) => `<div class="row"><span>${escapeHtml(item.name)} × ${escapeHtml(item.quantity)}</span><strong>${escapeHtml(formatPrice(item.price * item.quantity))}</strong></div>`).join("")}<div class="row"><span>Dërgesa</span><strong>${escapeHtml(formatPrice(order.shipping_fee || (order.customer?.country === "Kosovë" ? 2 : 5)))}</strong></div><div class="total">Totali: ${escapeHtml(formatPrice(order.total))}</div><p>Statusi: ${escapeHtml(order.status)}</p><p>Pagesa: ${escapeHtml(order.payment)}</p></body></html>`);
       popup.document.close();
       popup.focus();
       popup.print();
     }
 
+    function getConfiguredCategories() {
+      return Array.isArray(siteSettings.categories)
+        ? [...new Set(siteSettings.categories.filter((category) => typeof category === "string" && category.trim()).map((category) => category.trim()))]
+        : [...defaultStoreCategories];
+    }
     function getProductCategories() {
-      return [...new Set(products.map((product) => String(product.category ?? "").trim()).filter(Boolean))]
+      const productCategories = products.map((product) => String(product.category ?? "").trim()).filter(Boolean);
+      return [...new Set([...getConfiguredCategories(), ...productCategories])]
         .sort((a, b) => a.localeCompare(b, "sq"));
     }
     function renderCategoryManager(categories) {
       const manager = document.getElementById("categoryManager");
+      const categoryRegistryReady = Array.isArray(siteSettings.categories);
       document.getElementById("productCategoryOptions").innerHTML = [...new Set([...categories, "Të tjera"])]
         .map((category) => `<option value="${escapeHtml(category)}"></option>`).join("");
       manager.innerHTML = `
         <div>
           <h2 id="categoryManagerTitle">Menaxho kategoritë</h2>
-          <p>Ndryshimi i emrit përditëson produktet që e përdorin. Fshirja i kalon te “Të tjera”, që është kategori rezervë dhe nuk mund të fshihet.</p>
+          <p>Kategoritë e reja shfaqen te dyqani. Ndryshimi i emrit përditëson produktet që e përdorin; fshirja i kalon te “Të tjera”.${categoryRegistryReady ? "" : " Për aktivizim ekzekutoni një herë supabase-categories-migration.sql në Supabase."}</p>
         </div>
+        <form class="category-create-form" id="categoryCreateForm">
+          <div class="field">
+            <label for="newCategoryName">Shto kategori të re</label>
+            <input id="newCategoryName" maxlength="80" required placeholder="Emri i kategorisë" />
+          </div>
+          <button class="primary-btn" type="submit"${categoryRegistryReady ? "" : " disabled"}>Shto kategorinë</button>
+        </form>
         <div class="category-admin-list">
           ${categories.length ? categories.map((category) => {
             const productCount = products.filter((product) => product.category === category).length;
@@ -604,8 +633,8 @@
               <input class="control" type="text" maxlength="80" data-category-name value="${escapeHtml(category)}" aria-label="Emri i kategorisë ${escapeHtml(category)}" />
               <small>${productCount} produkte</small>
               <div class="category-admin-actions">
-                <button class="mini-btn" type="button" data-category-action="rename" data-category="${escapeHtml(category)}">Ruaj emrin</button>
-                <button class="mini-btn danger" type="button" data-category-action="delete" data-category="${escapeHtml(category)}"${isFallbackCategory ? " disabled title='Kategoria rezervë nuk mund të fshihet'" : ""}>Fshi</button>
+                <button class="mini-btn" type="button" data-category-action="rename" data-category="${escapeHtml(category)}"${categoryRegistryReady ? "" : " disabled title='Ekzekutoni fillimisht migrimin në Supabase'"}>Ruaj emrin</button>
+                <button class="mini-btn danger" type="button" data-category-action="delete" data-category="${escapeHtml(category)}"${isFallbackCategory || !categoryRegistryReady ? " disabled title='Ekzekutoni migrimin në Supabase; kategoria rezervë nuk mund të fshihet'" : ""}>Fshi</button>
               </div>
             </div>`;
           }).join("") : '<div class="empty">Nuk ka kategori për t’u menaxhuar.</div>'}
@@ -645,6 +674,10 @@
       const row = button.closest("[data-category-row]");
       const nameInput = row?.querySelector("[data-category-name]");
       if (!category || !nameInput || (action === "delete" && category === "Të tjera")) return;
+      if (!Array.isArray(siteSettings.categories)) {
+        toast("Ekzekutoni supabase-categories-migration.sql në Supabase para ndryshimit të kategorive.");
+        return;
+      }
 
       const affectedProducts = products.filter((product) => product.category === category);
       const destination = action === "rename" ? nameInput.value.trim() : "Të tjera";
@@ -655,19 +688,72 @@
       }
       if (destination === category) return;
       if (action === "delete" && !confirm(`Të fshihet kategoria "${category}"? ${affectedProducts.length} produktet e saj do të kalojnë te “Të tjera”.`)) return;
-      if (action === "rename" && products.some((product) => product.category === destination)) {
-        if (!confirm(`Kategoria "${destination}" ekziston. ${affectedProducts.length} produktet do të bashkohen me të. Të vazhdohet?`)) return;
+      const matchingCategory = getProductCategories().find((item) => item !== category && normalizeCategoryName(item) === normalizeCategoryName(destination));
+      if (action === "rename" && matchingCategory) {
+        if (!confirm(`Kategoria "${matchingCategory}" ekziston. ${affectedProducts.length} produktet do të bashkohen me të. Të vazhdohet?`)) return;
       }
 
       button.disabled = true;
       try {
-        await window.OmiSupabase.updateProductCategory(category, destination);
+        const previousCategories = getConfiguredCategories();
+        const nextCategories = previousCategories.filter((item) => item !== category);
+        if (action === "rename" && !nextCategories.some((item) => normalizeCategoryName(item) === normalizeCategoryName(destination))) {
+          nextCategories.push(destination);
+        }
+        await window.OmiSupabase.updateSiteSettings({ categories: nextCategories });
+        try {
+          if (affectedProducts.length) await window.OmiSupabase.updateProductCategory(category, destination);
+        } catch (error) {
+          try {
+            await window.OmiSupabase.updateSiteSettings({ categories: previousCategories });
+          } catch (rollbackError) {
+            throw new Error(`${error.message} Lista e kategorive nuk u rikthye: ${rollbackError.message}`);
+          }
+          throw error;
+        }
+        siteSettings = { ...siteSettings, categories: nextCategories };
         products = products.map((product) => product.category === category
           ? { ...product, category: destination }
           : product);
         recordAudit(action === "delete" ? "Fshirje kategorie" : "Ndryshim kategorie", category, destination);
         renderProducts();
         toast(action === "delete" ? "Kategoria u fshi; produktet kaluan te “Të tjera”." : "Emri i kategorisë u ruajt.");
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+    async function handleCategoryCreate(event) {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || form.id !== "categoryCreateForm") return;
+      event.preventDefault();
+      if (!Array.isArray(siteSettings.categories)) {
+        toast("Ekzekutoni supabase-categories-migration.sql në Supabase para shtimit të kategorive.");
+        return;
+      }
+      const input = form.querySelector("#newCategoryName");
+      const name = input.value.trim();
+      if (!name) {
+        toast("Shkruani emrin e kategorisë.");
+        input.focus();
+        return;
+      }
+      if (getProductCategories().some((category) => normalizeCategoryName(category) === normalizeCategoryName(name))) {
+        toast("Kjo kategori ekziston tashmë.");
+        input.focus();
+        return;
+      }
+
+      const button = form.querySelector("[type=submit]");
+      button.disabled = true;
+      try {
+        const categories = [...getConfiguredCategories(), name];
+        await window.OmiSupabase.updateSiteSettings({ categories });
+        siteSettings = { ...siteSettings, categories };
+        recordAudit("Krijim kategorie", name);
+        renderProducts();
+        toast("Kategoria u shtua.");
       } catch (error) {
         toast(error.message);
       } finally {
@@ -912,6 +998,7 @@
     });
     document.getElementById("cancelEdit").addEventListener("click", resetProductForm);
     document.getElementById("categoryManager").addEventListener("click", handleCategoryAction);
+    document.getElementById("categoryManager").addEventListener("submit", handleCategoryCreate);
     document.getElementById("productForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!editingName && selectedImageFiles.length === 0) {

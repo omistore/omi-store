@@ -8,29 +8,61 @@
 
 const menuToggle = document.getElementById("menuToggle");
 const nav = document.getElementById("nav");
+const categoryMenuToggle = document.getElementById("categoryMenuToggle");
+const navCategoryMenu = document.getElementById("navCategoryMenu");
 
 if (menuToggle && nav) {
     menuToggle.addEventListener("click", () => {
         nav.classList.toggle("active");
         menuToggle.textContent = nav.classList.contains("active") ? "✕" : "☰";
+        setCategoryMenuOpen(false);
     });
 
     document.querySelectorAll(".nav a").forEach((link) => {
         link.addEventListener("click", () => {
             nav.classList.remove("active");
             menuToggle.textContent = "☰";
+            setCategoryMenuOpen(false);
         });
     });
+}
+
+if (categoryMenuToggle) {
+    categoryMenuToggle.addEventListener("click", () => {
+        setCategoryMenuOpen(categoryMenuToggle.getAttribute("aria-expanded") !== "true");
+    });
+}
+
+function setCategoryMenuOpen(isOpen) {
+    if (!categoryMenuToggle || !navCategoryMenu) return;
+    categoryMenuToggle.setAttribute("aria-expanded", String(isOpen));
+    navCategoryMenu.hidden = !isOpen;
+    nav?.classList.toggle("categories-open", isOpen);
 }
 
 const searchInput = document.getElementById("searchInput");
 const productCount = document.getElementById("productCount");
 const noResults = document.getElementById("noResults");
 const categoryFilters = document.getElementById("categoryFilters");
+const defaultStoreCategories = ["Për shtëpinë", "Mjete pune", "Dekore", "Për fëmijë", "Elektrike"];
+let storeCategories = [...defaultStoreCategories];
 let activeCategory = "";
 
+function normalizeCategoryText(value) {
+    return String(value ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
 function getProductCategory(category) {
-    return String(category ?? "").trim() || "Të tjera";
+    const categoryText = String(category ?? "").trim();
+    const normalizedCategory = normalizeCategoryText(categoryText);
+    if (normalizedCategory === "shtepi" || normalizedCategory === "per shtepine") return "Për shtëpinë";
+    if (normalizedCategory === "per femije") return "Për fëmijë";
+    if (normalizedCategory === "teknologji") return "Elektrike";
+    return categoryText || "Të tjera";
 }
 
 function updateProductResults() {
@@ -55,11 +87,7 @@ function updateProductResults() {
 function renderCategoryFilters() {
     if (!categoryFilters) return;
 
-    const categories = [];
-    document.querySelectorAll(".product").forEach((product) => {
-        const category = product.dataset.category?.trim();
-        if (category && !categories.includes(category)) categories.push(category);
-    });
+    const categories = [...storeCategories];
 
     if (activeCategory && !categories.includes(activeCategory)) activeCategory = "";
     categoryFilters.innerHTML = [
@@ -68,6 +96,11 @@ function renderCategoryFilters() {
             `<button class="category-filter${activeCategory === category ? " active" : ""}" type="button" data-category-filter="${escapeProductHtml(category)}" aria-pressed="${activeCategory === category}">${escapeProductHtml(category)}</button>`
         ))
     ].join("");
+    if (navCategoryMenu) {
+        navCategoryMenu.innerHTML = categories.map((category) => (
+            `<button class="nav-category-option${activeCategory === category ? " active" : ""}" type="button" data-nav-category="${escapeProductHtml(category)}" aria-pressed="${activeCategory === category}">${escapeProductHtml(category)}</button>`
+        )).join("");
+    }
 }
 
 function setupProductSearch() {
@@ -88,6 +121,22 @@ function setupProductSearch() {
             updateProductResults();
         });
         categoryFilters.dataset.categoryFiltersBound = "true";
+    }
+    if (navCategoryMenu && !navCategoryMenu.dataset.categoryFiltersBound) {
+        navCategoryMenu.addEventListener("click", (event) => {
+            const button = event.target instanceof Element
+                ? event.target.closest("[data-nav-category]")
+                : null;
+            if (!button) return;
+            activeCategory = button.dataset.navCategory || "";
+            renderCategoryFilters();
+            updateProductResults();
+            setCategoryMenuOpen(false);
+            nav?.classList.remove("active");
+            if (menuToggle) menuToggle.textContent = "☰";
+            document.getElementById("produkter")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        navCategoryMenu.dataset.categoryFiltersBound = "true";
     }
 
     renderCategoryFilters();
@@ -128,7 +177,13 @@ async function loadProductsFromSupabase() {
 
     try {
         if (!window.OmiSupabase) throw new Error("Supabase nuk është i gatshëm.");
-        const products = await window.OmiSupabase.getActiveProducts();
+        const [products, siteSettings] = await Promise.all([
+            window.OmiSupabase.getActiveProducts(),
+            window.OmiSupabase.getSiteSettings()
+        ]);
+        storeCategories = Array.isArray(siteSettings.categories)
+            ? [...new Set(siteSettings.categories.filter((category) => typeof category === "string" && category.trim()))]
+            : [...defaultStoreCategories];
         grid.innerHTML = products.map((product) => {
             const oldPrice = product.old_price ? Number(product.old_price) : null;
             const price = Number(product.price);
@@ -234,10 +289,20 @@ const productDialogPrice = document.getElementById("productDialogPrice");
 const productDialogDescription = document.getElementById("productDialogDescription");
 const productDialogSpecifications = document.getElementById("productDialogSpecifications");
 const productDialogThumbnails = document.getElementById("productDialogThumbnails");
+const productDialogQuantityControls = document.getElementById("productDialogQuantityControls");
+const productDialogQuantity = document.getElementById("productDialogQuantity");
+const productDialogAvailability = document.getElementById("productDialogAvailability");
+const productDialogAdd = document.getElementById("productDialogAdd");
 let productDialogImages = [];
+let productDialogProduct = null;
+let productDialogQuantityValue = 1;
 let productZoom = 1;
 let productZoomOffset = { x: 0, y: 0 };
 let productImageDrag = null;
+let productImageMoved = false;
+const productImagePointers = new Map();
+let productPinchStartDistance = 0;
+let productPinchStartZoom = 1;
 
 function showProductDialogImage(index) {
     const image = productDialogImages[index];
@@ -249,15 +314,35 @@ function showProductDialogImage(index) {
     });
 }
 
+function updateProductDialogPurchase() {
+    if (!productDialogProduct) return;
+
+    const name = productDialogProduct.querySelector("h3")?.textContent.trim() || "";
+    const stock = Number(productDialogProduct.dataset.stock || 0);
+    const inCart = cart.find((item) => item.name === name)?.quantity || 0;
+    const available = Math.max(0, stock - inCart);
+    productDialogQuantityValue = available > 0
+        ? Math.min(Math.max(1, productDialogQuantityValue), available)
+        : 0;
+
+    productDialogQuantity.textContent = productDialogQuantityValue;
+    productDialogQuantityControls.querySelector("[data-dialog-quantity='decrease']").disabled = productDialogQuantityValue <= 1;
+    productDialogQuantityControls.querySelector("[data-dialog-quantity='increase']").disabled = productDialogQuantityValue >= available;
+    productDialogAvailability.textContent = available > 0
+        ? "Në stok"
+        : stock > 0 ? "Nuk ka më stok të lirë." : "Jashtë stokut";
+    productDialogAdd.disabled = productDialogQuantityValue < 1;
+    productDialogAdd.textContent = available > 0
+        ? "Shto në shportë"
+        : stock > 0 ? "Në shportë" : "Jashtë stokut";
+}
+
 function setProductZoom(zoom) {
     productZoom = Math.min(3, Math.max(1, zoom));
     if (productZoom === 1) productZoomOffset = { x: 0, y: 0 };
     productDialogImage.style.transform = `translate3d(${productZoomOffset.x}px, ${productZoomOffset.y}px, 0) scale(${productZoom})`;
     productDialogImage.classList.toggle("zoomed", productZoom > 1);
-    productDialog?.querySelector("[data-zoom='out']")?.toggleAttribute("disabled", productZoom <= 1);
-    productDialog?.querySelector("[data-zoom='in']")?.toggleAttribute("disabled", productZoom >= 3);
-    const resetButton = productDialog?.querySelector("[data-zoom='reset']");
-    if (resetButton) resetButton.textContent = `${productZoom}×`;
+    productDialogImage.setAttribute("aria-label", productZoom > 1 ? "Rivendos madhësinë e fotos" : "Zmadhoni foton");
 }
 
 function clampProductZoomOffset(x, y) {
@@ -282,6 +367,8 @@ function openProductDialog(product) {
     const name = product.querySelector("h3")?.textContent.trim() || "";
     const description = product.dataset.description || "Përshkrimi nuk është shtuar ende.";
     const specifications = product.dataset.specifications || "";
+    productDialogProduct = product;
+    productDialogQuantityValue = 1;
     try {
         productDialogImages = JSON.parse(product.dataset.images || "[]");
     } catch {
@@ -307,6 +394,7 @@ function openProductDialog(product) {
     productDialogSpecifications.textContent = specifications;
     productDialogSpecifications.hidden = !specifications;
     productDialog.showModal();
+    updateProductDialogPurchase();
 }
 
 document.addEventListener("click", (event) => {
@@ -328,43 +416,95 @@ productDialogThumbnails?.addEventListener("click", (event) => {
     if (button) showProductDialogImage(Number(button.dataset.imageIndex));
 });
 
-productDialog?.querySelector(".product-dialog-zoom-controls")?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-zoom]");
-    if (!button) return;
-
-    if (button.dataset.zoom === "in") setProductZoom(productZoom + 0.5);
-    if (button.dataset.zoom === "out") setProductZoom(productZoom - 0.5);
-    if (button.dataset.zoom === "reset") setProductZoom(1);
+productDialogQuantityControls?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-dialog-quantity]");
+    if (!button || button.disabled) return;
+    productDialogQuantityValue += button.dataset.dialogQuantity === "increase" ? 1 : -1;
+    updateProductDialogPurchase();
 });
 
+productDialogAdd?.addEventListener("click", () => {
+    if (productDialogProduct) addProductToCart(productDialogProduct, productDialogQuantityValue);
+});
+
+productDialogImage?.addEventListener("click", () => {
+    if (productImageMoved) {
+        productImageMoved = false;
+        return;
+    }
+    setProductZoom(productZoom === 1 ? 2 : 1);
+});
+
+productDialogImage?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    setProductZoom(productZoom === 1 ? 2 : 1);
+});
+
+function getProductPinchDistance() {
+    const [first, second] = [...productImagePointers.values()];
+    return first && second ? Math.hypot(first.x - second.x, first.y - second.y) : 0;
+}
+
+function finishProductImagePointer(event) {
+    productImagePointers.delete(event.pointerId);
+    productPinchStartDistance = 0;
+    if (productImagePointers.size === 1 && productZoom > 1) {
+        const [pointerId, point] = [...productImagePointers.entries()][0];
+        productImageDrag = {
+            pointerId,
+            x: point.x,
+            y: point.y,
+            offsetX: productZoomOffset.x,
+            offsetY: productZoomOffset.y
+        };
+    } else {
+        productImageDrag = null;
+    }
+}
+
 productDialogImage?.addEventListener("pointerdown", (event) => {
-    if (productZoom <= 1) return;
-    productImageDrag = {
-        pointerId: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        offsetX: productZoomOffset.x,
-        offsetY: productZoomOffset.y
-    };
-    productDialogImage.setPointerCapture(event.pointerId);
+    if (productImagePointers.size === 0) productImageMoved = false;
+    productImagePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (event.isTrusted) productDialogImage.setPointerCapture(event.pointerId);
+
+    if (productImagePointers.size === 2) {
+        productImageMoved = true;
+        productImageDrag = null;
+        productPinchStartDistance = Math.max(1, getProductPinchDistance());
+        productPinchStartZoom = productZoom;
+    } else if (productImagePointers.size === 1 && productZoom > 1) {
+        productImageDrag = {
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            offsetX: productZoomOffset.x,
+            offsetY: productZoomOffset.y
+        };
+    }
 });
 
 productDialogImage?.addEventListener("pointermove", (event) => {
+    if (!productImagePointers.has(event.pointerId)) return;
+    productImagePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (productImagePointers.size >= 2 && productPinchStartDistance > 0) {
+        event.preventDefault();
+        productImageMoved = true;
+        setProductZoom(productPinchStartZoom * getProductPinchDistance() / productPinchStartDistance);
+        return;
+    }
+
     if (!productImageDrag || productImageDrag.pointerId !== event.pointerId) return;
-    productZoomOffset = clampProductZoomOffset(
-        productImageDrag.offsetX + event.clientX - productImageDrag.x,
-        productImageDrag.offsetY + event.clientY - productImageDrag.y
-    );
+    const deltaX = event.clientX - productImageDrag.x;
+    const deltaY = event.clientY - productImageDrag.y;
+    if (Math.abs(deltaX) > 4 || Math.abs(deltaY) > 4) productImageMoved = true;
+    productZoomOffset = clampProductZoomOffset(productImageDrag.offsetX + deltaX, productImageDrag.offsetY + deltaY);
     setProductZoom(productZoom);
 });
 
-productDialogImage?.addEventListener("pointerup", () => {
-    productImageDrag = null;
-});
-
-productDialogImage?.addEventListener("pointercancel", () => {
-    productImageDrag = null;
-});
+productDialogImage?.addEventListener("pointerup", finishProductImagePointer);
+productDialogImage?.addEventListener("pointercancel", finishProductImagePointer);
 
 productDialog?.querySelector(".product-dialog-close")?.addEventListener("click", () => {
     productDialog.close();
@@ -436,30 +576,41 @@ function renderCart() {
     bindCartImageFallbacks(cartItems);
 }
 
-document.addEventListener("click", (event) => {
-    const button = event.target.closest(".add-to-cart");
-    if (!button || button.disabled) return;
-
-    const card = button.closest(".product");
-    const name = button.dataset.product;
+function addProductToCart(card, quantity, feedbackButton = null) {
+    const name = card.querySelector("h3")?.textContent.trim() || "";
     const price = Number(card.dataset.price);
     const image = resolveCartImageUrl(card.dataset.image);
     const stock = Number(card.dataset.stock || 0);
     const existing = cart.find((item) => item.name === name);
 
-    if (existing && existing.quantity >= stock) return;
-    if (!existing && stock <= 0) return;
+    if (!Number.isInteger(quantity) || quantity < 1 || stock <= 0 || (existing?.quantity || 0) + quantity > stock) {
+        updateProductDialogPurchase();
+        return false;
+    }
 
     if (existing) {
-        existing.quantity += 1;
+        existing.quantity += quantity;
     } else {
-        cart.push({ name, price, image, quantity: 1, stock });
+        cart.push({ name, price, image, quantity, stock });
     }
 
     saveCart();
-    button.textContent = "U shtua ✓";
-    setTimeout(() => { button.textContent = "Shto në shportë"; }, 900);
+    if (feedbackButton) {
+        feedbackButton.textContent = "U shtua ✓";
+        setTimeout(() => { feedbackButton.textContent = "Shto në shportë"; }, 900);
+    }
+    if (productDialog?.open) productDialog.close();
     openCart();
+    return true;
+}
+
+document.addEventListener("click", (event) => {
+    const button = event.target.closest(".add-to-cart");
+    if (!button || button.disabled) return;
+
+    const card = button.closest(".product");
+    if (!card) return;
+    addProductToCart(card, 1, button);
 });
 
 cartItems?.addEventListener("click", (event) => {

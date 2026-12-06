@@ -179,7 +179,7 @@
     }
   }
 
-  async function updateOrderDetails(orderNumber, customer) {
+  async function updateOrderDetails(orderNumber, customer, totals) {
     const { url, anonKey } = getConfig();
     const session = await getValidSession();
     const params = new URLSearchParams({
@@ -194,7 +194,10 @@
         "Content-Type": "application/json",
         Prefer: "return=representation"
       },
-      body: JSON.stringify({ customer })
+      body: JSON.stringify({
+        customer,
+        ...(totals ? totals : {})
+      })
     });
     const rows = await readResponse(response);
     if (!Array.isArray(rows) || rows.length === 0) {
@@ -350,7 +353,7 @@
       body: JSON.stringify({ category: newCategory })
     });
     const rows = await readResponse(response);
-    if (!Array.isArray(rows) || rows.length === 0) throw new Error("Kategoria nuk u përditësua. Rifreskoni të dhënat dhe provoni përsëri.");
+    if (!Array.isArray(rows)) throw new Error("Kategoria nuk u përditësua. Rifreskoni të dhënat dhe provoni përsëri.");
     return rows.length;
   }
 

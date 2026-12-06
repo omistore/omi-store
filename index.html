@@ -37,7 +37,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=43" />
+  <link rel="stylesheet" href="./style.css?v=47" />
 </head>
 <body>
   <header class="header">
@@ -53,7 +53,12 @@
     <nav class="nav" id="nav">
       <a href="#ballina">Ballina</a>
       <a href="#produkter">Produkte</a>
-      <a href="#produkter">Kategoritë</a>
+      <div class="nav-category-group">
+        <button class="nav-category-toggle" id="categoryMenuToggle" type="button" aria-expanded="false" aria-controls="navCategoryMenu">
+          Kategoritë
+        </button>
+        <div class="nav-category-menu" id="navCategoryMenu" hidden></div>
+      </div>
       <a href="#kontakt">Kontakt</a>
     </nav>
     <button class="cart-trigger" id="cartTrigger" type="button" aria-label="Hap shportën">
@@ -63,6 +68,19 @@
       <span class="cart-count" id="headerCartCount">0</span>
     </button>
   </header>
+
+  <aside class="shipping-info-banner" aria-label="Informacion për dërgesën">
+    <div class="shipping-info-track">
+      <span class="shipping-info-item">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" /></svg>
+        <strong>Dërgesa</strong> <b>2€</b> Kosovë <span aria-hidden="true">·</span> <b>5€</b> Shqipëri <span aria-hidden="true">·</span> <b>5€</b> Maqedoni <span class="shipping-info-divider" aria-hidden="true">|</span> Pagesa në dorëzim
+      </span>
+      <span class="shipping-info-item" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" /></svg>
+        <strong>Dërgesa</strong> <b>2€</b> Kosovë <span>·</span> <b>5€</b> Shqipëri <span>·</span> <b>5€</b> Maqedoni <span class="shipping-info-divider">|</span> Pagesa në dorëzim
+      </span>
+    </div>
+  </aside>
 
   <main id="ballina">
     <section class="hero">
@@ -243,6 +261,45 @@
             <button class="btn-buy add-to-cart" type="button" data-product="Perde PVC për Verandë">Shto në shportë</button>
           </div>
         </article>
+
+        <article class="product" data-name="topi sport" data-category="Sportive" data-price="12" data-image="sprejizi.jpg.jpg" data-description="Model sportiv">
+          <div class="product-image">
+            <img src="sprejizi.jpg.jpg" alt="Topi Sport" role="button" tabindex="0" />
+            <span class="product-badge">Sportive</span>
+          </div>
+          <div class="product-info">
+            <h3>Topi Sport</h3>
+            <button class="product-details-button" type="button">Shiko detajet</button>
+            <div class="price">12€</div>
+            <button class="btn-buy add-to-cart" type="button" data-product="Topi Sport">Shto në shportë</button>
+          </div>
+        </article>
+
+        <article class="product" data-name="toplloja e vogël" data-category="Për shtëpinë" data-price="25" data-image="sprejibardh.jpg.jpg" data-description="Të dobishme për shtëpinë">
+          <div class="product-image">
+            <img src="sprejibardh.jpg.jpg" alt="Toplloja e Vogël" role="button" tabindex="0" />
+            <span class="product-badge">Për shtëpinë</span>
+          </div>
+          <div class="product-info">
+            <h3>Toplloja e Vogël</h3>
+            <button class="product-details-button" type="button">Shiko detajet</button>
+            <div class="price">25€</div>
+            <button class="btn-buy add-to-cart" type="button" data-product="Toplloja e Vogël">Shto në shportë</button>
+          </div>
+        </article>
+
+        <article class="product" data-name="aksesore tjetra" data-category="Të tjera" data-price="8" data-image="riparues.jpg.png" data-description="Të ndryshme">
+          <div class="product-image">
+            <img src="riparues.jpg.png" alt="Aksesore Tjetra" role="button" tabindex="0" />
+            <span class="product-badge">Të tjera</span>
+          </div>
+          <div class="product-info">
+            <h3>Aksesore Tjetra</h3>
+            <button class="product-details-button" type="button">Shiko detajet</button>
+            <div class="price">8€</div>
+            <button class="btn-buy add-to-cart" type="button" data-product="Aksesore Tjetra">Shto në shportë</button>
+          </div>
+        </article>
       </div>
 
       <div class="no-results" id="noResults">
@@ -258,12 +315,7 @@
         <div class="product-dialog-content">
           <div class="product-dialog-gallery">
           <div class="product-dialog-image-stage" id="productDialogImageStage">
-            <img class="product-dialog-image" id="productDialogImage" alt="" />
-            <div class="product-dialog-zoom-controls" aria-label="Kontrollet e zmadhimit">
-              <button type="button" data-zoom="out" aria-label="Zvogëlo foton">−</button>
-              <button type="button" data-zoom="reset" aria-label="Rivendos zmadhimin">1×</button>
-              <button type="button" data-zoom="in" aria-label="Zmadho foton">+</button>
-            </div>
+            <img class="product-dialog-image" id="productDialogImage" alt="" role="button" tabindex="0" aria-label="Zmadhoni foton" />
           </div>
             <div class="product-dialog-thumbnails" id="productDialogThumbnails"></div>
           </div>
@@ -272,6 +324,18 @@
             <div class="product-dialog-price" id="productDialogPrice"></div>
             <p class="product-dialog-description" id="productDialogDescription"></p>
             <p class="product-dialog-specifications" id="productDialogSpecifications" hidden></p>
+            <div class="product-dialog-purchase">
+              <div class="product-dialog-quantity">
+                <span>Sasia</span>
+                <div class="product-dialog-quantity-controls" id="productDialogQuantityControls">
+                  <button type="button" data-dialog-quantity="decrease" aria-label="Ul sasinë">−</button>
+                  <output id="productDialogQuantity" aria-live="polite">1</output>
+                  <button type="button" data-dialog-quantity="increase" aria-label="Rrit sasinë">+</button>
+                </div>
+                <small id="productDialogAvailability"></small>
+              </div>
+              <button class="btn-buy product-dialog-add" id="productDialogAdd" type="button">Shto në shportë</button>
+            </div>
           </div>
         </div>
       </dialog>
@@ -333,6 +397,7 @@
       <div class="footer-links">
         <a href="#ballina">Ballina</a>
         <a href="#produkter">Produkte</a>
+        <a href="#produkter">Kategoritë</a>
         <a href="#kontakt">Kontakt</a>
         <a href="./admin.html">Administrimi</a>
         <a href="https://www.instagram.com/omistoree" target="_blank" rel="noreferrer">Instagram</a>
@@ -343,7 +408,7 @@
   </footer>
 
   <script src="./supabase-config.js"></script>
-  <script src="./supabase-client.js?v=3"></script>
-  <script src="./script.js?v=11"></script>
+  <script src="./supabase-client.js?v=4"></script>
+  <script src="./script.js?v=14"></script>
 </body>
 </html>

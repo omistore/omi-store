@@ -97,7 +97,7 @@
       font-weight: 800;
     }
 
-    input, textarea {
+    input, textarea, select {
       width: 100%;
       margin-top: 7px;
       padding: 13px 14px;
@@ -109,7 +109,7 @@
     }
 
     textarea { min-height: 82px; resize: vertical; }
-    input:focus, textarea:focus {
+    input:focus, textarea:focus, select:focus {
       border-color: var(--purple);
       box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.08);
     }
@@ -258,7 +258,7 @@
 
   <main class="checkout-page">
     <div class="checkout-title">
-      <span>POROSIA PROFESIONALE</span>
+      <span>POROSIA JUAJ</span>
       <h1>Plotëso porosinë</h1>
     </div>
 
@@ -272,6 +272,14 @@
             </label>
             <label>Numri i telefonit
               <input id="customerPhone" type="tel" autocomplete="tel" placeholder="04x xxx xxx" required />
+            </label>
+            <label class="full">Shteti i dorëzimit
+              <select id="customerCountry" autocomplete="country-name" required>
+                <option value="" disabled selected>Zgjidh shtetin</option>
+                <option value="Kosovë">Kosovë</option>
+                <option value="Shqipëri">Shqipëri</option>
+                <option value="Maqedoni">Maqedoni</option>
+              </select>
             </label>
             <label>Qyteti
               <input id="customerCity" type="text" autocomplete="address-level2" placeholder="Qyteti" required />
@@ -304,7 +312,7 @@
         <div class="summary-items" id="summaryItems"></div>
         <div class="summary-totals">
           <div class="summary-row"><span>Nëntotali</span><strong id="subtotal">0€</strong></div>
-          <div class="summary-row"><span>Dërgesa</span><strong>Konfirmohet</strong></div>
+          <div class="summary-row"><span>Dërgesa</span><strong id="shippingFee">2€</strong></div>
           <div class="summary-row total"><span>Totali</span><strong id="total">0€</strong></div>
         </div>
         <button class="place-order" type="submit" form="checkoutForm" id="placeOrder">Konfirmo porosinë</button>
@@ -319,7 +327,14 @@
     const summaryItems = document.getElementById("summaryItems");
     const subtotal = document.getElementById("subtotal");
     const total = document.getElementById("total");
+    const shippingFee = document.getElementById("shippingFee");
+    const customerCountry = document.getElementById("customerCountry");
     const placeOrder = document.getElementById("placeOrder");
+    const SHIPPING_RATES = { "Kosovë": 2, "Shqipëri": 5, "Maqedoni": 5 };
+
+    function getShippingFee() {
+      return SHIPPING_RATES[customerCountry.value] || 0;
+    }
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -347,6 +362,7 @@
       if (!cart.length) {
         summaryItems.innerHTML = '<div class="summary-empty">Shporta është bosh.<br><br><a href="./index.html#produkter">Zgjidh produkte</a></div>';
         subtotal.textContent = "0€";
+        shippingFee.textContent = "0€";
         total.textContent = "0€";
         placeOrder.disabled = true;
         return;
@@ -371,11 +387,14 @@
       });
 
       const amount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const deliveryFee = getShippingFee();
       subtotal.textContent = formatPrice(amount);
-      total.textContent = formatPrice(amount);
+      shippingFee.textContent = formatPrice(deliveryFee);
+      total.textContent = formatPrice(amount + deliveryFee);
       placeOrder.disabled = false;
     }
 
+    customerCountry.addEventListener("change", renderSummary);
     renderSummary();
 
     document.getElementById("checkoutForm").addEventListener("submit", async (event) => {
@@ -384,11 +403,14 @@
 
       const name = document.getElementById("customerName").value.trim();
       const phone = document.getElementById("customerPhone").value.trim();
+      const country = customerCountry.value;
       const city = document.getElementById("customerCity").value.trim();
       const address = document.getElementById("customerAddress").value.trim();
       const note = document.getElementById("orderNote").value.trim();
       const payment = document.querySelector('input[name="payment"]:checked').value;
-      const amount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const subtotalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const deliveryFee = getShippingFee();
+      const amount = subtotalAmount + deliveryFee;
       const orderNumber = `OMI-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
       placeOrder.disabled = true;
@@ -397,7 +419,7 @@
       try {
         await window.OmiSupabase.insertOrder({
           order_number: orderNumber,
-          customer: { name, phone, city, address, note },
+          customer: { name, phone, country, city, address, note },
           payment,
           total: amount,
           items: cart,
@@ -408,10 +430,13 @@
             orderNumber,
             name,
             phone,
+            country,
             city,
             address,
             note,
             payment,
+            subtotal: formatPrice(subtotalAmount),
+            shippingFee: formatPrice(deliveryFee),
             total: formatPrice(amount),
             items: cart
         }));
