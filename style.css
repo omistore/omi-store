@@ -1198,6 +1198,10 @@ textarea {
 .product-dialog-gallery {
 
     min-width: 0;
+    padding: 12px;
+    border: 1px solid #eee8f3;
+    border-radius: 18px;
+    background: #f8f6fa;
 
 }
 
@@ -1245,7 +1249,8 @@ textarea {
 
     border-radius: 12px;
 
-    background: #f5f5f5;
+    border: 1px solid #f0edf2;
+    background: #fff;
 
 }
 
@@ -1255,7 +1260,7 @@ textarea {
 
     gap: 8px;
 
-    margin-top: 8px;
+    margin-top: 10px;
 
     overflow-x: auto;
 
@@ -1274,17 +1279,22 @@ textarea {
     border: 2px solid transparent;
 
     border-radius: 9px;
-
     background: white;
-
+    box-shadow: 0 2px 8px rgba(37, 10, 52, 0.06);
     cursor: pointer;
+    transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 
 }
 
 .product-dialog-thumbnail.active {
 
     border-color: var(--purple);
+    box-shadow: 0 0 0 2px rgba(106, 13, 173, 0.1);
 
+}
+
+.product-dialog-thumbnail:hover {
+    transform: translateY(-1px);
 }
 
 .product-dialog-thumbnail img {
@@ -1303,15 +1313,17 @@ textarea {
 
 .product-dialog-info {
 
-    padding: 20px 24px 0 0;
+    padding: 12px 18px 0 0;
 
 }
 
 .product-dialog-info h2 {
 
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 
-    font-size: 24px;
+    color: var(--ink);
+    font-size: 26px;
+    line-height: 1.2;
 
 }
 
@@ -1319,7 +1331,7 @@ textarea {
 
     color: var(--purple);
 
-    font-size: 22px;
+    font-size: 28px;
 
     font-weight: 800;
 
@@ -1329,7 +1341,11 @@ textarea {
 .product-dialog-specifications {
 
     margin-top: 14px;
-
+    padding: 12px 14px;
+    border-left: 3px solid var(--purple);
+    border-radius: 0 10px 10px 0;
+    background: #f8f6fa;
+    color: #51465a;
     line-height: 1.6;
 
     white-space: pre-wrap;
@@ -1352,9 +1368,8 @@ textarea {
 
     gap: 14px;
 
-    margin-top: 18px;
-
-    padding-top: 14px;
+    margin-top: 20px;
+    padding-top: 16px;
 
     border-top: 1px solid #eee;
 
@@ -1454,12 +1469,23 @@ textarea {
 
 .product-dialog-quantity small {
 
-    max-width: 110px;
-
+    width: fit-content;
+    max-width: 150px;
+    padding: 4px 8px;
+    border-radius: 999px;
     font-size: 11px;
-
     font-weight: 400;
 
+}
+
+.product-dialog-quantity small.is-in-stock {
+    background: #ecfdf3;
+    color: #16794b;
+}
+
+.product-dialog-quantity small.is-out-of-stock {
+    background: #f1edf3;
+    color: #756a7d;
 }
 
 .product-dialog-add {
@@ -1477,6 +1503,11 @@ textarea {
 .product-dialog-add:disabled {
 
     cursor: not-allowed;
+    border: 1px solid #e5dfea;
+    background: #f1edf3;
+    box-shadow: none;
+    color: #756a7d;
+    opacity: 1;
 
 }
 
@@ -2929,10 +2960,10 @@ footer {
     .product-dialog {
 
         width: min(460px, calc(100vw - 32px));
-        max-height: calc(100vh - 32px);
-        max-height: calc(100dvh - 32px);
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
 
-        padding: 14px;
+        padding: 12px;
 
     }
 
@@ -2940,29 +2971,58 @@ footer {
 
         grid-template-columns: 1fr;
 
-        gap: 8px;
+        gap: 6px;
 
     }
 
     .product-dialog-image-stage {
 
-        height: clamp(180px, 32vh, 250px);
+        height: clamp(230px, 35vh, 280px);
 
-        min-height: 180px;
+        min-height: 230px;
 
+    }
+
+    .product-dialog-gallery {
+        padding: 8px;
+    }
+
+    .product-dialog-thumbnail {
+        width: 50px;
+        height: 50px;
+        flex-basis: 50px;
     }
 
     .product-dialog-info {
 
-        padding: 0 4px 4px;
+        padding: 0 3px 3px;
 
     }
 
     .product-dialog-info h2 {
 
-        margin-bottom: 6px;
-        font-size: 18px;
+        margin-bottom: 4px;
+        font-size: 17px;
+        line-height: 1.25;
 
+    }
+
+    .product-dialog-description,
+    .product-dialog-specifications {
+        margin-top: 8px;
+        line-height: 1.45;
+    }
+
+    .product-dialog-purchase {
+        gap: 10px;
+        margin-top: 12px;
+        padding-top: 10px;
+    }
+
+    .product-dialog-add {
+        min-height: 42px;
+        padding: 10px 8px;
+        font-size: 12px;
     }
 
     .price {

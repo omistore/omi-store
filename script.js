@@ -328,9 +328,12 @@ function updateProductDialogPurchase() {
     productDialogQuantity.textContent = productDialogQuantityValue;
     productDialogQuantityControls.querySelector("[data-dialog-quantity='decrease']").disabled = productDialogQuantityValue <= 1;
     productDialogQuantityControls.querySelector("[data-dialog-quantity='increase']").disabled = productDialogQuantityValue >= available;
-    productDialogAvailability.textContent = available > 0
+    const inStock = available > 0;
+    productDialogAvailability.textContent = inStock
         ? "Në stok"
         : stock > 0 ? "Nuk ka më stok të lirë." : "Jashtë stokut";
+    productDialogAvailability.classList.toggle("is-in-stock", inStock);
+    productDialogAvailability.classList.toggle("is-out-of-stock", !inStock);
     productDialogAdd.disabled = productDialogQuantityValue < 1;
     productDialogAdd.textContent = available > 0
         ? "Shto në shportë"
