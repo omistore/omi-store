@@ -1329,12 +1329,30 @@ textarea {
 
 .product-dialog-price {
 
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
     color: var(--purple);
 
     font-size: 28px;
 
     font-weight: 800;
 
+}
+
+.product-dialog-old-price {
+    color: #83788a;
+    font-size: 18px;
+    font-weight: 600;
+    text-decoration: line-through;
+    text-decoration-color: #9b8fa2;
+    text-decoration-thickness: 2px;
+}
+
+.product-dialog-current-price {
+    color: var(--purple);
+    font-size: 28px;
+    font-weight: 800;
 }
 
 .product-dialog-description,
@@ -1539,6 +1557,28 @@ textarea {
 
     font-weight: 800;
 
+}
+
+.product-shipping-note {
+    display: block;
+    margin: -4px 0 10px;
+    color: #716777;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.product-dialog-shipping {
+    margin: 12px 0 0;
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: #f7f2fb;
+    color: #51465a;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.product-dialog-shipping strong {
+    color: var(--purple);
 }
 
 
@@ -3725,6 +3765,12 @@ textarea:focus-visible {
 
     .product-details-button {
         font-size: 10px;
+    }
+
+    .product-shipping-note {
+        margin: -4px 0 8px;
+        font-size: 9px;
+        white-space: nowrap;
     }
 
     .price {

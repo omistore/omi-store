@@ -8,7 +8,7 @@
   <style>
     :root {
       --purple: #6a0dad;
-      --purple-dark: #3a0754;
+      --purple-dark: #7418b7;
       --purple-light: #9b45df;
       --yellow: #ffd700;
       --background: #f7f5fb;
@@ -312,7 +312,7 @@
         <div class="summary-items" id="summaryItems"></div>
         <div class="summary-totals">
           <div class="summary-row"><span>Nëntotali</span><strong id="subtotal">0€</strong></div>
-          <div class="summary-row"><span>Dërgesa</span><strong id="shippingFee">2€</strong></div>
+          <div class="summary-row"><span>Dërgesa</span><strong id="shippingFee">2€–5€</strong></div>
           <div class="summary-row total"><span>Totali</span><strong id="total">0€</strong></div>
         </div>
         <button class="place-order" type="submit" form="checkoutForm" id="placeOrder">Konfirmo porosinë</button>
@@ -388,9 +388,16 @@
 
       const amount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
       const deliveryFee = getShippingFee();
+      const deliveryRates = Object.values(SHIPPING_RATES);
+      const minimumDeliveryFee = Math.min(...deliveryRates);
+      const maximumDeliveryFee = Math.max(...deliveryRates);
       subtotal.textContent = formatPrice(amount);
-      shippingFee.textContent = formatPrice(deliveryFee);
-      total.textContent = formatPrice(amount + deliveryFee);
+      shippingFee.textContent = customerCountry.value
+        ? formatPrice(deliveryFee)
+        : `${formatPrice(minimumDeliveryFee)}–${formatPrice(maximumDeliveryFee)}`;
+      total.textContent = customerCountry.value
+        ? formatPrice(amount + deliveryFee)
+        : `${formatPrice(amount + minimumDeliveryFee)}–${formatPrice(amount + maximumDeliveryFee)}`;
       placeOrder.disabled = false;
     }
 

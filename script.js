@@ -153,6 +153,20 @@ function escapeProductHtml(value) {
     })[character]);
 }
 
+function addProductShippingNotes() {
+    document.querySelectorAll("#productGrid .product-info").forEach((info) => {
+        if (info.querySelector(".product-shipping-note")) return;
+        const price = info.querySelector(".price");
+        if (!price) return;
+
+        const note = document.createElement("small");
+        note.className = "product-shipping-note";
+        note.textContent = "Dërgesa 2€–5€";
+        note.title = "Kosovë: 2€ · Shqipëri/Maqedoni: 5€";
+        price.after(note);
+    });
+}
+
 function resolveCartImageUrl(value) {
     const image = String(value ?? "").trim().replace(/^\.\/(https?:\/\/)/i, "$1");
     if (!image) return "./logo.png";
@@ -211,6 +225,7 @@ async function loadProductsFromSupabase() {
                     </div>
                 </article>`;
         }).join("");
+        addProductShippingNotes();
 
         if (products.length === 0) {
             grid.innerHTML = "";
@@ -390,9 +405,20 @@ function openProductDialog(product) {
     productDialogImage.alt = name;
     showProductDialogImage(0);
     productDialogTitle.textContent = name;
-    productDialogPrice.textContent = oldPrice > price
-        ? `${formatProductPrice(oldPrice)}  ${formatProductPrice(price)}`
-        : formatProductPrice(price);
+    productDialogPrice.replaceChildren();
+    if (oldPrice > price) {
+        const previousPrice = document.createElement("del");
+        previousPrice.className = "product-dialog-old-price";
+        previousPrice.textContent = formatProductPrice(oldPrice);
+
+        const discountedPrice = document.createElement("span");
+        discountedPrice.className = "product-dialog-current-price";
+        discountedPrice.textContent = formatProductPrice(price);
+
+        productDialogPrice.append(previousPrice, discountedPrice);
+    } else {
+        productDialogPrice.textContent = formatProductPrice(price);
+    }
     productDialogDescription.textContent = description;
     productDialogSpecifications.textContent = specifications;
     productDialogSpecifications.hidden = !specifications;
@@ -650,4 +676,5 @@ checkoutBtn?.addEventListener("click", (event) => {
 
 renderCart();
 setupProductSearch();
+addProductShippingNotes();
 loadProductsFromSupabase();
