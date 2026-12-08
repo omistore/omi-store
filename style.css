@@ -6725,11 +6725,13 @@ footer {
 }
 
 .nav-category-toggle {
+    position: relative;
+    top: -1px;
     color: #fff;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 650;
-    line-height: 19.5px;
-    letter-spacing: 0.325px;
+    line-height: 22.5px;
+    letter-spacing: 0.375px;
 }
 
 .hero {
