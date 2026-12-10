@@ -66,7 +66,7 @@ function getProductCategory(category) {
 }
 
 function updateProductResults() {
-    if (!searchInput || !productCount || !noResults) return;
+    if (!searchInput || !noResults) return;
 
     const searchValue = searchInput.value.toLowerCase().trim();
     let visibleProducts = 0;
@@ -80,7 +80,7 @@ function updateProductResults() {
         if (isVisible) visibleProducts++;
     });
 
-    productCount.textContent = visibleProducts;
+    if (productCount) productCount.textContent = visibleProducts;
     noResults.style.display = visibleProducts === 0 ? "block" : "none";
 }
 
@@ -104,7 +104,7 @@ function renderCategoryFilters() {
 }
 
 function setupProductSearch() {
-    if (!searchInput || !productCount || !noResults) return;
+    if (!searchInput || !noResults) return;
 
     if (!searchInput.dataset.productSearchBound) {
         searchInput.addEventListener("input", updateProductResults);
@@ -151,20 +151,6 @@ function escapeProductHtml(value) {
         '"': "&quot;",
         "'": "&#39;"
     })[character]);
-}
-
-function addProductShippingNotes() {
-    document.querySelectorAll("#productGrid .product-info").forEach((info) => {
-        if (info.querySelector(".product-shipping-note")) return;
-        const price = info.querySelector(".price");
-        if (!price) return;
-
-        const note = document.createElement("small");
-        note.className = "product-shipping-note";
-        note.textContent = "Dërgesa 2€–5€";
-        note.title = "Kosovë: 2€ · Shqipëri/Maqedoni: 5€";
-        price.after(note);
-    });
 }
 
 function resolveCartImageUrl(value) {
@@ -214,19 +200,19 @@ async function loadProductsFromSupabase() {
             return `
                 <article class="product" data-name="${escapeProductHtml(product.name.toLowerCase())}" data-category="${escapeProductHtml(category)}" data-price="${price}" data-old-price="${oldPrice || ""}" data-image="${escapeProductHtml(image)}" data-images="${escapeProductHtml(JSON.stringify(imageUrls))}" data-stock="${stock}" data-description="${escapeProductHtml(description)}" data-specifications="${escapeProductHtml(specs)}">
                     <div class="product-image">
-                        <img src="${escapeProductHtml(image)}" alt="${escapeProductHtml(product.name)}" role="button" tabindex="0" />
+                        <img src="${escapeProductHtml(image)}" alt="${escapeProductHtml(product.name)}"${stock > 0 ? ' role="button" tabindex="0"' : ""} />
                         <span class="product-badge ${oldPrice && oldPrice > price ? "sale" : ""}">${escapeProductHtml(badge)}</span>
                     </div>
                     <div class="product-info">
                         <h3>${escapeProductHtml(product.name)}</h3>
-                        <button class="product-details-button" type="button">Shiko detajet</button>
+                        <button class="product-details-button" type="button"${stock <= 0 ? " disabled" : ""}>Shiko detajet</button>
                         <div class="price">${oldPrice && oldPrice > price ? `<del>${oldPrice.toFixed(2).replace(".00", "")}€</del> ` : ""}${price.toFixed(2).replace(".00", "")}€</div>
                         <button class="btn-buy add-to-cart" type="button" data-product="${escapeProductHtml(product.name)}"${stock <= 0 ? " disabled" : ""}>${stock <= 0 ? "Jashtë stokut" : "Shto në shportë"}</button>
                     </div>
                 </article>`;
         }).join("");
-        addProductShippingNotes();
-
+        synchronizeCartStock(products);
+        enforceOutOfStockCards();
         if (products.length === 0) {
             grid.innerHTML = "";
             noResults.style.display = "block";
@@ -379,6 +365,8 @@ function formatProductPrice(value) {
 
 function openProductDialog(product) {
     if (!product || !productDialog) return;
+    const stock = Number(product.dataset.stock);
+    if (Number.isFinite(stock) && stock <= 0) return;
 
     const price = Number(product.dataset.price);
     const oldPrice = Number(product.dataset.oldPrice || 0);
@@ -568,6 +556,53 @@ function cartAmount() {
     return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 }
 
+function synchronizeCartStock(products) {
+    let changed = false;
+    cart = cart.filter((item) => {
+        const product = products.find((entry) => entry.name === item.name);
+        if (!product) return true;
+
+        const stock = Math.max(0, Number(product.stock || 0));
+        item.stock = stock;
+        if (stock <= 0) {
+            changed = true;
+            return false;
+        }
+        if (item.quantity > stock) {
+            item.quantity = stock;
+            changed = true;
+        }
+        return true;
+    });
+    if (changed) saveCart();
+}
+
+function enforceOutOfStockCards() {
+    document.querySelectorAll("#productGrid .product").forEach((card) => {
+        const stock = Number(card.dataset.stock);
+        if (!Number.isFinite(stock)) return;
+        const button = card.querySelector(".add-to-cart");
+        const detailsButton = card.querySelector(".product-details-button");
+        const image = card.querySelector(".product-image img");
+        const outOfStock = stock <= 0;
+        card.classList.toggle("is-out-of-stock", outOfStock);
+        if (button) {
+            button.disabled = outOfStock;
+            button.textContent = outOfStock ? "Jashtë stokut" : "Shto në shportë";
+        }
+        if (detailsButton) detailsButton.disabled = outOfStock;
+        if (image) {
+            if (outOfStock) {
+                image.removeAttribute("role");
+                image.tabIndex = -1;
+            } else {
+                image.setAttribute("role", "button");
+                image.tabIndex = 0;
+            }
+        }
+    });
+}
+
 function renderCart() {
     if (!cartItems) return;
 
@@ -596,7 +631,7 @@ function renderCart() {
                 <div class="qty-controls" aria-label="Sasia për ${escapeProductHtml(item.name)}">
                     <button type="button" data-cart-action="decrease" data-index="${index}" aria-label="Ul sasinë">−</button>
                     <strong>${item.quantity}</strong>
-                    <button type="button" data-cart-action="increase" data-index="${index}" aria-label="Rrit sasinë">+</button>
+                    <button type="button" data-cart-action="increase" data-index="${index}" aria-label="Rrit sasinë"${item.stock !== undefined && item.quantity >= item.stock ? " disabled" : ""}>+</button>
                 </div>
             </div>
             <button class="cart-remove" type="button" data-cart-action="remove" data-index="${index}" aria-label="Hiq produktin">×</button>
@@ -649,7 +684,7 @@ cartItems?.addEventListener("click", (event) => {
     const index = Number(button.dataset.index);
     const action = button.dataset.cartAction;
 
-    if (action === "increase" && (!cart[index].stock || cart[index].quantity < cart[index].stock)) {
+    if (action === "increase" && button.disabled === false && (cart[index].stock === undefined || cart[index].quantity < cart[index].stock)) {
         cart[index].quantity += 1;
     }
     if (action === "decrease") cart[index].quantity -= 1;
@@ -676,5 +711,4 @@ checkoutBtn?.addEventListener("click", (event) => {
 
 renderCart();
 setupProductSearch();
-addProductShippingNotes();
 loadProductsFromSupabase();

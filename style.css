@@ -783,12 +783,9 @@ textarea {
 
 
 .product-tools {
-
     display: flex;
-
     align-items: center;
-
-    justify-content: space-between;
+    justify-content: flex-start;
 
 
 
@@ -853,7 +850,7 @@ textarea {
 }
 
 .category-filters {
-    display: flex;
+    display: none;
     flex-wrap: wrap;
     gap: 10px;
     max-width: 1080px;
@@ -6438,6 +6435,17 @@ footer {
     align-self: flex-start;
 }
 
+.product-details-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+    pointer-events: none;
+    text-decoration: none;
+}
+
+.product.is-out-of-stock .product-image img {
+    cursor: default;
+}
+
 .price {
     display: flex;
     flex-wrap: wrap;
@@ -6604,6 +6612,8 @@ footer {
     border-color: #ffd43b;
     background: #ffd43b;
     color: #3a0754;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 /* Delivery information banner */
@@ -6799,6 +6809,26 @@ footer {
     }
 }
 
+@media (max-width: 599px) {
+    .cart-trigger {
+        width: 42px;
+        height: 42px;
+        flex-basis: 42px;
+    }
+
+    .cart-count {
+        top: 3px;
+        right: 3px;
+        width: 18px;
+        height: 18px;
+        min-width: 18px;
+        padding: 0;
+        border: 2px solid #6a0dad;
+        font-size: 10px;
+        line-height: 1;
+    }
+}
+
 @media (max-width: 600px) {
     #productGrid.grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6807,5 +6837,26 @@ footer {
 
     #productGrid > .product {
         min-width: 0;
+    }
+}
+
+/* Keep the footer aligned with the header color. */
+footer {
+    background: #6a0dad;
+    background-image: none;
+}
+
+@media (max-width: 599px) {
+    .hero-content {
+        margin-inline: auto;
+        text-align: center;
+    }
+
+    .hero-badge {
+        justify-content: center;
+    }
+
+    .hero-buttons {
+        justify-content: center;
     }
 }
