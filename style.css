@@ -6875,3 +6875,9 @@ footer {
     line-height: 1.2;
     text-transform: none;
 }
+
+.product-badge.sale {
+    background: rgba(255, 212, 59, 0.82);
+    border-color: rgba(255, 212, 59, 0.5);
+    color: #291b00;
+}
