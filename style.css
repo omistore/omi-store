@@ -6883,7 +6883,7 @@ footer {
 }
 
 .product-badge.sale {
-    background: rgba(255, 212, 59, 0.82);
-    border-color: rgba(255, 212, 59, 0.5);
+    background: rgba(255, 212, 59, 0.72);
+    border-color: rgba(255, 212, 59, 0.38);
     color: #291b00;
 }
