@@ -6860,3 +6860,18 @@ footer {
         justify-content: center;
     }
 }
+
+.product-badge,
+.product-badge.sale {
+    padding: 5px 10px;
+    border: 1px solid rgba(106, 13, 173, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 2px 6px rgba(38, 0, 68, 0.1);
+    color: #6a0dad;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.2;
+    text-transform: none;
+}
