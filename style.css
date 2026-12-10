@@ -6887,3 +6887,8 @@ footer {
     border-color: rgba(255, 212, 59, 0.5);
     color: #291b00;
 }
+
+.shipping-info-banner {
+    border-bottom-color: rgba(224, 184, 44, 0.72);
+    background: rgba(255, 212, 59, 0.82);
+}
