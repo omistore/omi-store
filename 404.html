@@ -11,17 +11,5 @@
     <p>Adresa e kërkuar nuk ekziston.</p>
     <p><a href="/">Kthehu te OMI STORE</a></p>
   </main>
-  <script>
-    let decodedPath;
-    try {
-      decodedPath = decodeURIComponent(window.location.pathname);
-    } catch {
-      decodedPath = window.location.pathname;
-    }
-
-    if (decodedPath.replace(/\/+$/, "") === "/👉") {
-      window.location.replace("/" + window.location.search + window.location.hash);
-    }
-  </script>
 </body>
 </html>
