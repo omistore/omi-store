@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Faqja nuk u gjet – OMI STORE</title>
+</head>
+<body>
+  <main>
+    <h1>Faqja nuk u gjet</h1>
+    <p>Adresa e kërkuar nuk ekziston.</p>
+    <p><a href="/">Kthehu te OMI STORE</a></p>
+  </main>
+  <script>
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(window.location.pathname);
+    } catch {
+      decodedPath = window.location.pathname;
+    }
+
+    if (decodedPath.replace(/\/+$/, "") === "/👉") {
+      window.location.replace("/" + window.location.search + window.location.hash);
+    }
+  </script>
+</body>
+</html>
