@@ -6325,7 +6325,6 @@ footer {
     height: 108%;
     object-fit: contain;
     object-position: center bottom;
-    mix-blend-mode: screen;
     filter: drop-shadow(0 16px 18px rgba(20, 0, 31, .22));
 }
 
