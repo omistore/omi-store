@@ -175,12 +175,23 @@ async function loadProductsFromSupabase() {
     const grid = document.getElementById("productGrid");
     if (!grid) return;
 
+    grid.setAttribute("aria-busy", "true");
     try {
         if (!window.OmiSupabase) throw new Error("Supabase nuk është i gatshëm.");
-        const [products, siteSettings] = await Promise.all([
-            window.OmiSupabase.getActiveProducts(),
-            window.OmiSupabase.getSiteSettings()
-        ]);
+        let products;
+        let siteSettings;
+        for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+                [products, siteSettings] = await Promise.all([
+                    window.OmiSupabase.getActiveProducts(),
+                    window.OmiSupabase.getSiteSettings()
+                ]);
+                break;
+            } catch (error) {
+                if (attempt === 2) throw error;
+                await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+            }
+        }
         storeCategories = Array.isArray(siteSettings.categories)
             ? [...new Set(siteSettings.categories.filter((category) => typeof category === "string" && category.trim()))]
             : [...defaultStoreCategories];
@@ -200,7 +211,7 @@ async function loadProductsFromSupabase() {
             return `
                 <article class="product" data-name="${escapeProductHtml(product.name.toLowerCase())}" data-category="${escapeProductHtml(category)}" data-price="${price}" data-old-price="${oldPrice || ""}" data-image="${escapeProductHtml(image)}" data-images="${escapeProductHtml(JSON.stringify(imageUrls))}" data-stock="${stock}" data-description="${escapeProductHtml(description)}" data-specifications="${escapeProductHtml(specs)}">
                     <div class="product-image">
-                        <img src="${escapeProductHtml(image)}" alt="${escapeProductHtml(product.name)}"${stock > 0 ? ' role="button" tabindex="0"' : ""} />
+                        <img src="${escapeProductHtml(image)}" alt="${escapeProductHtml(product.name)}" loading="lazy" decoding="async"${stock > 0 ? ' role="button" tabindex="0"' : ""} />
                         <span class="product-badge ${oldPrice && oldPrice > price ? "sale" : ""}">${escapeProductHtml(badge)}</span>
                     </div>
                     <div class="product-info">
@@ -211,6 +222,13 @@ async function loadProductsFromSupabase() {
                     </div>
                 </article>`;
         }).join("");
+        grid.querySelectorAll(".product-image img").forEach((image) => {
+            image.addEventListener("error", () => {
+                if (image.dataset.fallbackApplied) return;
+                image.dataset.fallbackApplied = "true";
+                image.src = "./favicon.png";
+            }, { once: true });
+        });
         synchronizeCartStock(products);
         enforceOutOfStockCards();
         if (products.length === 0) {
@@ -218,8 +236,11 @@ async function loadProductsFromSupabase() {
             noResults.style.display = "block";
         }
         setupProductSearch();
+        grid.removeAttribute("aria-busy");
     } catch (error) {
-        grid.innerHTML = `<div class="no-results" style="grid-column:1/-1;display:block"><h3>Nuk u ngarkuan produktet</h3><p>${escapeProductHtml(error.message)}</p></div>`;
+        grid.removeAttribute("aria-busy");
+        grid.innerHTML = `<div class="no-results" role="alert" style="grid-column:1/-1;display:block"><h3>Produktet nuk u ngarkuan</h3><p>Kontrolloni lidhjen e internetit dhe provoni përsëri.</p><button class="btn-buy" id="retryProductsButton" type="button">Provo përsëri</button><details><summary>Detaje teknike</summary><code>${escapeProductHtml(error.message)}</code></details></div>`;
+        document.getElementById("retryProductsButton")?.addEventListener("click", () => loadProductsFromSupabase(), { once: true });
         if (productCount) productCount.textContent = "0";
     }
 }
