@@ -8,6 +8,7 @@ create table if not exists public.orders (
   payment text not null
     check (payment in ('Pagesë në dorëzim', 'Pagesë me kartë')),
   total numeric(10, 2) not null check (total >= 0 and total <= 100000),
+  shipping_fee numeric(10, 2) not null default 0 check (shipping_fee >= 0 and shipping_fee <= 10000),
   constraint orders_customer_object check (jsonb_typeof(customer) = 'object'),
   constraint orders_items_array check (
     jsonb_typeof(items) = 'array'
@@ -20,6 +21,10 @@ create table if not exists public.orders (
     and length(trim(coalesce(customer ->> 'address', ''))) between 3 and 240
   )
 );
+
+alter table public.orders
+  add column if not exists shipping_fee numeric(10, 2) not null default 0
+  check (shipping_fee >= 0 and shipping_fee <= 10000);
 
 create table if not exists public.store_admins (
   user_id uuid primary key references auth.users(id) on delete cascade
@@ -95,7 +100,13 @@ create policy "Public can submit orders"
   on public.orders for insert to anon, authenticated
   with check (
     status = 'I ri'
-    and total = (
+    and shipping_fee = case customer ->> 'country'
+      when 'Kosovë' then 2
+      when 'Shqipëri' then 5
+      when 'Maqedoni' then 5
+      else -1
+    end
+    and total = shipping_fee + (
       select coalesce(sum((item ->> 'price')::numeric * (item ->> 'quantity')::integer), 0)
       from jsonb_array_elements(items) as item
     )
