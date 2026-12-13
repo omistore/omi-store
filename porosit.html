@@ -268,10 +268,10 @@
           <h2>1. Të dhënat e dorëzimit</h2>
           <div class="form-grid">
             <label class="full">Emri dhe mbiemri
-              <input id="customerName" type="text" autocomplete="name" placeholder="Emri dhe mbiemri" required />
+              <input id="customerName" type="text" autocomplete="name" placeholder="Emri dhe mbiemri" minlength="2" maxlength="120" required />
             </label>
             <label>Numri i telefonit
-              <input id="customerPhone" type="tel" autocomplete="tel" placeholder="04x xxx xxx" required />
+              <input id="customerPhone" type="tel" autocomplete="tel" placeholder="04x xxx xxx" minlength="5" maxlength="40" required />
             </label>
             <label class="full">Shteti i dorëzimit
               <select id="customerCountry" autocomplete="country-name" required>
@@ -282,10 +282,10 @@
               </select>
             </label>
             <label>Qyteti
-              <input id="customerCity" type="text" autocomplete="address-level2" placeholder="Qyteti" required />
+              <input id="customerCity" type="text" autocomplete="address-level2" placeholder="Qyteti" minlength="2" maxlength="120" required />
             </label>
             <label class="full">Adresa e plotë
-              <input id="customerAddress" type="text" autocomplete="street-address" placeholder="Rruga, numri, hyrja" required />
+              <input id="customerAddress" type="text" autocomplete="street-address" placeholder="Rruga, numri, hyrja" minlength="3" maxlength="240" required />
             </label>
             <label class="full">Shënim për dorëzimin
               <textarea id="orderNote" placeholder="Opsional: informacion shtesë për dorëzimin"></textarea>
@@ -412,13 +412,29 @@
       event.preventDefault();
       if (!cart.length) return;
 
-      const name = document.getElementById("customerName").value.trim();
-      const phone = document.getElementById("customerPhone").value.trim();
+      const nameInput = document.getElementById("customerName");
+      const phoneInput = document.getElementById("customerPhone");
+      const cityInput = document.getElementById("customerCity");
+      const addressInput = document.getElementById("customerAddress");
+      const name = nameInput.value.trim();
+      const phone = phoneInput.value.trim();
       const country = customerCountry.value;
-      const city = document.getElementById("customerCity").value.trim();
-      const address = document.getElementById("customerAddress").value.trim();
+      const city = cityInput.value.trim();
+      const address = addressInput.value.trim();
       const note = document.getElementById("orderNote").value.trim();
       const payment = document.querySelector('input[name="payment"]:checked').value;
+      const invalidField = [
+        { input: nameInput, value: name, min: 2, max: 120, label: "Emri dhe mbiemri" },
+        { input: phoneInput, value: phone, min: 5, max: 40, label: "Numri i telefonit" },
+        { input: cityInput, value: city, min: 2, max: 120, label: "Qyteti" },
+        { input: addressInput, value: address, min: 3, max: 240, label: "Adresa e plotë" }
+      ].find((field) => field.value.length < field.min || field.value.length > field.max);
+      if (invalidField) {
+        alert(`${invalidField.label} duhet të ketë ${invalidField.min}–${invalidField.max} karaktere.`);
+        invalidField.input.focus();
+        return;
+      }
+
       const orderNumber = `OMI-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
       placeOrder.disabled = true;
