@@ -100,13 +100,22 @@ create policy "Public can submit orders"
   on public.orders for insert to anon, authenticated
   with check (
     status = 'I ri'
-    and shipping_fee = case customer ->> 'country'
+    and customer ->> 'country' in ('Kosovë', 'Shqipëri', 'Maqedoni')
+    and (
+      shipping_fee = 0
+      or shipping_fee = case customer ->> 'country'
+        when 'Kosovë' then 2
+        when 'Shqipëri' then 5
+        when 'Maqedoni' then 5
+        else -1
+      end
+    )
+    and total = case customer ->> 'country'
       when 'Kosovë' then 2
       when 'Shqipëri' then 5
       when 'Maqedoni' then 5
       else -1
-    end
-    and total = shipping_fee + (
+    end + (
       select coalesce(sum((item ->> 'price')::numeric * (item ->> 'quantity')::integer), 0)
       from jsonb_array_elements(items) as item
     )
