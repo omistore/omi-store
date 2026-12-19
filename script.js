@@ -11,6 +11,12 @@ const nav = document.getElementById("nav");
 const categoryMenuToggle = document.getElementById("categoryMenuToggle");
 const navCategoryMenu = document.getElementById("navCategoryMenu");
 
+if (/\/index\.html$/i.test(window.location.pathname) || window.location.hash === "#ballina") {
+    const cleanPath = window.location.pathname.replace(/\/index\.html$/i, "/");
+    const cleanHash = window.location.hash === "#ballina" ? "" : window.location.hash;
+    window.history.replaceState(null, "", cleanPath + window.location.search + cleanHash);
+}
+
 if (menuToggle && nav) {
     menuToggle.addEventListener("click", () => {
         nav.classList.toggle("active");
@@ -85,17 +91,17 @@ function updateProductResults() {
 }
 
 function renderCategoryFilters() {
-    if (!categoryFilters) return;
-
     const categories = [...storeCategories];
 
     if (activeCategory && !categories.includes(activeCategory)) activeCategory = "";
-    categoryFilters.innerHTML = [
-        `<button class="category-filter${activeCategory ? "" : " active"}" type="button" data-category-filter="" aria-pressed="${!activeCategory}">Të gjitha</button>`,
-        ...categories.map((category) => (
-            `<button class="category-filter${activeCategory === category ? " active" : ""}" type="button" data-category-filter="${escapeProductHtml(category)}" aria-pressed="${activeCategory === category}">${escapeProductHtml(category)}</button>`
-        ))
-    ].join("");
+    if (categoryFilters) {
+        categoryFilters.innerHTML = [
+            `<button class="category-filter${activeCategory ? "" : " active"}" type="button" data-category-filter="" aria-pressed="${!activeCategory}">Të gjitha</button>`,
+            ...categories.map((category) => (
+                `<button class="category-filter${activeCategory === category ? " active" : ""}" type="button" data-category-filter="${escapeProductHtml(category)}" aria-pressed="${activeCategory === category}">${escapeProductHtml(category)}</button>`
+            ))
+        ].join("");
+    }
     if (navCategoryMenu) {
         navCategoryMenu.innerHTML = categories.map((category) => (
             `<button class="nav-category-option${activeCategory === category ? " active" : ""}" type="button" data-nav-category="${escapeProductHtml(category)}" aria-pressed="${activeCategory === category}">${escapeProductHtml(category)}</button>`
@@ -134,7 +140,7 @@ function setupProductSearch() {
             setCategoryMenuOpen(false);
             nav?.classList.remove("active");
             if (menuToggle) menuToggle.textContent = "☰";
-            document.getElementById("produkter")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById("produktet")?.scrollIntoView({ behavior: "smooth", block: "start" });
         });
         navCategoryMenu.dataset.categoryFiltersBound = "true";
     }
@@ -192,9 +198,10 @@ async function loadProductsFromSupabase() {
                 await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
             }
         }
-        storeCategories = Array.isArray(siteSettings.categories)
+        const configuredCategories = Array.isArray(siteSettings.categories)
             ? [...new Set(siteSettings.categories.filter((category) => typeof category === "string" && category.trim()))]
-            : [...defaultStoreCategories];
+            : [];
+        storeCategories = configuredCategories.length ? configuredCategories : [...defaultStoreCategories];
         grid.innerHTML = products.map((product) => {
             const oldPrice = product.old_price ? Number(product.old_price) : null;
             const price = Number(product.price);
