@@ -293,6 +293,16 @@
         <div class="panel-head">
           <div><h1>Ballina</h1><p>Kontrolloni foton, tekstet, festat dhe zbritjet e faqes kryesore.</p></div>
         </div>
+        <form class="card product-form" id="weeklyTopForm" style="margin-bottom:18px">
+          <h2>Top produktet e javës</h2>
+          <p class="field-hint" style="margin:0 0 12px">Zgjidhni deri në 4 produkte dhe renditjen e tyre (#1 deri #4). Nëse i lini të gjitha në “Automatike”, faqja shfaq vetë produktet me zbritjen më të madhe. Produktet pa stok ose joaktive nuk shfaqen.</p>
+          <div class="form-grid" id="weeklyTopFields"></div>
+          <div class="form-grid" style="margin-top:12px">
+            <div class="field"><button class="primary-btn full-btn" id="saveWeeklyTop" type="submit">Ruaj top produktet</button></div>
+            <div class="field"><button class="secondary-btn full-btn" id="clearWeeklyTop" type="button">Kthe në automatike</button></div>
+            <div class="error field full" id="weeklyTopError"></div>
+          </div>
+        </form>
         <form class="card product-form" id="siteForm">
           <h2>Ballina: foto dhe tekstet</h2>
           <div class="form-grid">
@@ -899,7 +909,55 @@
       document.getElementById("bannerImageRemove").checked = false;
       document.getElementById("bannerImageFile").value = "";
       renderHeroPreview(siteSettings.hero_image_url || "hero-products.png", "Foto kryesore aktuale");
+      renderWeeklyTopAdmin();
     }
+
+    const WEEKLY_TOP_SLOTS = 4;
+    function renderWeeklyTopAdmin() {
+      const container = document.getElementById("weeklyTopFields");
+      if (!container) return;
+      const chosen = Array.isArray(siteSettings.weekly_top) ? siteSettings.weekly_top.map(String) : [];
+      const sorted = [...products].sort((a, b) => String(a.name).localeCompare(String(b.name), "sq"));
+      const options = (selectedId) => ['<option value="">— Automatike —</option>', ...sorted.map((product) => {
+        const stock = Number(product.stock || 0);
+        const notes = [product.active === false ? "joaktiv" : "", stock <= 0 ? "pa stok" : ""].filter(Boolean).join(", ");
+        return `<option value="${escapeHtml(product.id)}"${String(product.id) === selectedId ? " selected" : ""}>${escapeHtml(product.name)} · ${formatPrice(product.price)}${notes ? ` (${notes})` : ""}</option>`;
+      })].join("");
+      container.innerHTML = Array.from({ length: WEEKLY_TOP_SLOTS }, (_, index) => `
+        <div class="field"><label for="weeklyTopSlot${index}">Vendi #${index + 1}</label><select id="weeklyTopSlot${index}" data-weekly-slot>${options(chosen[index] || "")}</select></div>`).join("");
+    }
+
+    async function saveWeeklyTop(ids) {
+      const button = document.getElementById("saveWeeklyTop");
+      const errorBox = document.getElementById("weeklyTopError");
+      errorBox.textContent = "";
+      button.disabled = true;
+      try {
+        await window.OmiSupabase.updateSiteSettings({ weekly_top: ids });
+        siteSettings = { ...siteSettings, weekly_top: ids };
+        renderWeeklyTopAdmin();
+        recordAudit("Përditësoi top produktet e javës", "Faqja kryesore", ids.length ? `${ids.length} produkte` : "Automatike");
+        toast(ids.length ? "Top produktet e javës u ruajtën." : "Top produktet u kthyen në automatike.");
+      } catch (error) {
+        errorBox.textContent = /weekly_top/.test(error.message)
+          ? "Ekzekutoni një herë supabase-weekly-top-migration.sql në Supabase (SQL Editor), pastaj provoni përsëri."
+          : error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    document.getElementById("weeklyTopForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const ids = [...document.querySelectorAll("[data-weekly-slot]")].map((select) => select.value).filter(Boolean);
+      if (new Set(ids).size !== ids.length) {
+        document.getElementById("weeklyTopError").textContent = "I njëjti produkt është zgjedhur më shumë se një herë.";
+        return;
+      }
+      saveWeeklyTop(ids);
+    });
+
+    document.getElementById("clearWeeklyTop").addEventListener("click", () => saveWeeklyTop([]));
 
     function renderHeroPreview(src, alt) {
       document.getElementById("heroImagePreview").innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" />`;
@@ -956,7 +1014,7 @@
         await window.OmiSupabase.updateSiteSettings(settings);
         if (oldBannerImageUrl && oldBannerImageUrl !== newBannerImageUrl) await window.OmiSupabase.deleteProductImages([oldBannerImageUrl]).catch(() => {});
         if (file && oldImageUrl) await window.OmiSupabase.deleteProductImages([oldImageUrl]).catch(() => {});
-        siteSettings = settings;
+        siteSettings = { ...siteSettings, ...settings };
         document.getElementById("heroImageFile").value = "";
         renderSite();
         recordAudit("Përditësoi faqen kryesore", "Faqja kryesore", file ? "Foto e re" : "Mesazhi");

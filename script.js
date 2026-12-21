@@ -238,6 +238,7 @@ async function loadProductsFromSupabase() {
         });
         synchronizeCartStock(products);
         enforceOutOfStockCards();
+        renderWeeklyTop(products, siteSettings?.weekly_top);
         if (products.length === 0) {
             grid.innerHTML = "";
             noResults.style.display = "block";
@@ -735,6 +736,136 @@ clearCart?.addEventListener("click", () => {
 
 checkoutBtn?.addEventListener("click", (event) => {
     if (cart.length === 0) event.preventDefault();
+});
+
+/* ===== TOP PRODUKTET E JAVËS ===== */
+const WEEKLY_TOP_LIMIT = 4;
+let weeklyTopTimer = null;
+
+function pickWeeklyTopProducts(products, chosenIds = []) {
+    const items = products
+        .map((product, index) => {
+            const price = Number(product.price);
+            const oldPrice = Number(product.old_price || 0);
+            const discount = oldPrice > price && oldPrice > 0 ? (oldPrice - price) / oldPrice : 0;
+            return { product, index, price, oldPrice, discount, stock: Number(product.stock || 0) };
+        })
+        .filter((item) => item.stock > 0 && Number.isFinite(item.price));
+    const ids = Array.isArray(chosenIds) ? chosenIds.map(String).filter(Boolean) : [];
+    if (ids.length) {
+        const chosen = ids
+            .map((id) => items.find((item) => String(item.product.id) === id))
+            .filter(Boolean);
+        if (chosen.length) return chosen.slice(0, WEEKLY_TOP_LIMIT);
+    }
+    return items
+        .sort((a, b) => (b.discount - a.discount) || (a.index - b.index))
+        .slice(0, WEEKLY_TOP_LIMIT);
+}
+
+function updateWeeklyTopCountdown() {
+    const countdown = document.getElementById("weeklyTopCountdown");
+    if (!countdown) return;
+    const now = new Date();
+    const end = new Date(now);
+    end.setDate(now.getDate() + ((7 - now.getDay()) % 7));
+    end.setHours(23, 59, 59, 999);
+    const remaining = Math.max(0, end - now);
+    const values = {
+        days: Math.floor(remaining / 86400000),
+        hours: Math.floor(remaining / 3600000) % 24,
+        minutes: Math.floor(remaining / 60000) % 60
+    };
+    countdown.querySelectorAll("[data-unit]").forEach((element) => {
+        const value = values[element.dataset.unit];
+        element.textContent = element.dataset.unit === "days" ? value : String(value).padStart(2, "0");
+    });
+}
+
+function renderWeeklyTop(products, chosenIds = []) {
+    const section = document.getElementById("top-javes");
+    const track = document.getElementById("weeklyTopTrack");
+    if (!section || !track) return;
+
+    const topProducts = pickWeeklyTopProducts(products || [], chosenIds);
+    if (topProducts.length < 1) {
+        section.hidden = true;
+        return;
+    }
+
+    track.innerHTML = topProducts.map((item, rank) => {
+        const { product, index, price, oldPrice, discount, stock } = item;
+        const image = window.OmiSupabase.getProductImages(product)[0] || "logo.png";
+        const name = product.name || "";
+        const lowStock = stock <= 5;
+        return `
+            <article class="weekly-top-card" data-grid-index="${index}">
+                <div class="weekly-top-media">
+                    <span class="weekly-top-rank">#${rank + 1}</span>
+                    ${discount > 0 ? `<span class="weekly-top-discount">-${Math.round(discount * 100)}%</span>` : ""}
+                    <img src="${escapeProductHtml(image)}" alt="${escapeProductHtml(name)}" loading="lazy" decoding="async" data-weekly-action="details" role="button" tabindex="0" />
+                </div>
+                <div class="weekly-top-body">
+                    <h3>${escapeProductHtml(name)}</h3>
+                    <div class="weekly-top-rating" aria-label="Vlerësim nga klientët">
+                        <span aria-hidden="true">★★★★★</span>
+                        <small>${lowStock ? `Vetëm ${stock} copë në stok` : "Bestseller i javës"}</small>
+                    </div>
+                    <div class="weekly-top-price">
+                        ${discount > 0 ? `<del>${formatProductPrice(oldPrice)}</del>` : ""}
+                        <strong>${formatProductPrice(price)}</strong>
+                    </div>
+                    <div class="weekly-top-actions">
+                        <button class="weekly-top-buy" type="button" data-weekly-action="cart">Shto në shportë</button>
+                        <button class="weekly-top-view" type="button" data-weekly-action="details" aria-label="Shiko detajet e ${escapeProductHtml(name)}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </article>`;
+    }).join("");
+
+    track.querySelectorAll("img").forEach((image) => {
+        image.addEventListener("error", () => {
+            if (image.dataset.fallbackApplied) return;
+            image.dataset.fallbackApplied = "true";
+            image.src = "./favicon.png";
+        }, { once: true });
+    });
+
+    section.hidden = false;
+    updateWeeklyTopCountdown();
+    if (!weeklyTopTimer) weeklyTopTimer = setInterval(updateWeeklyTopCountdown, 30000);
+}
+
+function getWeeklyTopGridCard(element) {
+    const card = element.closest(".weekly-top-card");
+    if (!card) return null;
+    return document.querySelectorAll("#productGrid .product")[Number(card.dataset.gridIndex)] || null;
+}
+
+document.getElementById("weeklyTopTrack")?.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-weekly-action]");
+    if (!trigger) return;
+    const gridCard = getWeeklyTopGridCard(trigger);
+    if (!gridCard) return;
+    if (trigger.dataset.weeklyAction === "cart") {
+        if (addProductToCart(gridCard, 1)) {
+            trigger.textContent = "U shtua ✓";
+            setTimeout(() => { trigger.textContent = "Shto në shportë"; }, 900);
+        }
+    } else {
+        openProductDialog(gridCard);
+    }
+});
+
+document.getElementById("weeklyTopTrack")?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const image = event.target.closest("img[data-weekly-action]");
+    if (!image) return;
+    event.preventDefault();
+    const gridCard = getWeeklyTopGridCard(image);
+    if (gridCard) openProductDialog(gridCard);
 });
 
 renderCart();

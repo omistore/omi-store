@@ -47,7 +47,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=62" />
+  <link rel="stylesheet" href="./style.css?v=63" />
 </head>
 <body>
   <header class="header">
@@ -135,6 +135,30 @@
           <strong>Dërgesa të shpejta</strong>
           <small>Transport i shpejtë</small>
         </div>
+      </div>
+    </section>
+
+    <section class="weekly-top" id="top-javes" aria-labelledby="weeklyTopTitle" hidden>
+      <div class="weekly-top-inner">
+        <div class="weekly-top-head">
+          <div class="weekly-top-titles">
+            <span class="weekly-top-label">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2c1 3.5 4.5 5.2 4.5 9.6A4.5 4.5 0 0 1 12 16a4.5 4.5 0 0 1-4.5-4.4c0-1.9.9-3.2 1.9-4.2.2 1.6 1 2.6 2.1 3C11 7.5 11.3 4.6 12 2ZM6 14.5a6 6 0 0 0 12 0"/></svg>
+              Më të kërkuarat këtë javë
+            </span>
+            <h2 id="weeklyTopTitle">Top produktet <span>e javës</span></h2>
+            <p>Produktet që klientët tanë po i porosisin më shumë. Sasi e kufizuar.</p>
+          </div>
+          <div class="weekly-top-timer" aria-live="off">
+            <small>Ofertat e javës mbarojnë për</small>
+            <div class="weekly-top-countdown" id="weeklyTopCountdown">
+              <span><b data-unit="days">0</b><i>ditë</i></span>
+              <span><b data-unit="hours">00</b><i>orë</i></span>
+              <span><b data-unit="minutes">00</b><i>min</i></span>
+            </div>
+          </div>
+        </div>
+        <div class="weekly-top-track" id="weeklyTopTrack"></div>
       </div>
     </section>
 
@@ -418,6 +442,6 @@
 
   <script src="./supabase-config.js"></script>
   <script src="./supabase-client.js?v=4"></script>
-  <script src="./script.js?v=22"></script>
+  <script src="./script.js?v=23"></script>
 </body>
 </html>
