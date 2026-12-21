@@ -849,7 +849,7 @@ function renderWeeklyTop(products, chosenIds = []) {
 
     const heroDealId = (siteSettingsHeroDealId || HERO_DEAL_PRODUCT_ID);
     const heroPick = pickWeeklyTopProducts(products || [], [heroDealId])[0];
-    renderHeroDeal(heroPick && String(heroPick.product.id) === heroDealId ? heroPick : topProducts[0]);
+    renderHeroDeal(!adminIds.length && heroPick && String(heroPick.product.id) === heroDealId ? heroPick : topProducts[0]);
     section.hidden = false;
     updateWeeklyTopCountdown();
     if (!weeklyTopTimer) weeklyTopTimer = setInterval(updateWeeklyTopCountdown, 30000);
