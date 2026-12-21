@@ -17,19 +17,34 @@ if (/\/index\.html$/i.test(window.location.pathname) || window.location.hash ===
     window.history.replaceState(null, "", cleanPath + window.location.search + cleanHash);
 }
 
+function setMobileMenuOpen(isOpen) {
+    if (!menuToggle || !nav) return;
+    const header = document.querySelector(".header");
+    if (header) document.documentElement.style.setProperty("--omi-header-h", `${Math.round(header.getBoundingClientRect().bottom)}px`);
+    nav.classList.toggle("active", isOpen);
+    document.body.classList.toggle("menu-open", isOpen);
+    menuToggle.textContent = isOpen ? "✕" : "☰";
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    setCategoryMenuOpen(false);
+}
+
 if (menuToggle && nav) {
     menuToggle.addEventListener("click", () => {
-        nav.classList.toggle("active");
-        menuToggle.textContent = nav.classList.contains("active") ? "✕" : "☰";
-        setCategoryMenuOpen(false);
+        setMobileMenuOpen(!nav.classList.contains("active"));
     });
 
     document.querySelectorAll(".nav a").forEach((link) => {
-        link.addEventListener("click", () => {
-            nav.classList.remove("active");
-            menuToggle.textContent = "☰";
-            setCategoryMenuOpen(false);
-        });
+        link.addEventListener("click", () => setMobileMenuOpen(false));
+    });
+
+    document.addEventListener("click", (event) => {
+        if (!nav.classList.contains("active")) return;
+        if (nav.contains(event.target) || menuToggle.contains(event.target)) return;
+        setMobileMenuOpen(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && nav.classList.contains("active")) setMobileMenuOpen(false);
     });
 }
 
@@ -141,9 +156,7 @@ function setupProductSearch() {
             activeCategory = button.dataset.navCategory || "";
             renderCategoryFilters();
             updateProductResults();
-            setCategoryMenuOpen(false);
-            nav?.classList.remove("active");
-            if (menuToggle) menuToggle.textContent = "☰";
+            setMobileMenuOpen(false);
             document.getElementById("produktet")?.scrollIntoView({ behavior: "smooth", block: "start" });
         });
         navCategoryMenu.dataset.categoryFiltersBound = "true";

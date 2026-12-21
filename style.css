@@ -7627,3 +7627,177 @@ footer {
     .hero-deal-price em { font-size: 18px; }
     .hero-deal-go { flex-basis: 32px; width: 32px; height: 32px; font-size: 15px; }
 }
+
+/* ===== Menyja në telefon (3 vijat): panel anësor i bardhë ===== */
+@media (max-width: 800px) {
+    body.menu-open { overflow: hidden; }
+    body.menu-open .header {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+
+    .nav,
+    .nav.active {
+        position: fixed !important;
+        top: var(--omi-header-h, 74px) !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: auto !important;
+        z-index: 1000 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 0 !important;
+        width: min(84vw, 340px) !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 14px 16px 24px !important;
+        overflow-y: auto !important;
+        background: #fff !important;
+        border: 0 !important;
+        border-radius: 18px 0 0 0 !important;
+        box-shadow: 0 0 0 100vmax rgba(25, 0, 35, 0.45) !important;
+        transform: translateX(110%) !important;
+        visibility: hidden !important;
+        transition: transform 0.28s ease, visibility 0s linear 0.28s !important;
+    }
+
+    .nav.active {
+        transform: translateX(0) !important;
+        visibility: visible !important;
+        transition: transform 0.28s ease, visibility 0s !important;
+    }
+
+    .nav > a,
+    .nav.categories-open > a {
+        display: flex !important;
+        align-items: center !important;
+        gap: 12px !important;
+        width: 100% !important;
+        padding: 14px 12px !important;
+        border: 0 !important;
+        border-radius: 10px !important;
+        background: transparent !important;
+        color: #2b1d33 !important;
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0 !important;
+        text-align: left !important;
+        text-transform: none !important;
+    }
+
+    .nav > a::after { display: none !important; }
+
+    .nav > a::before {
+        content: "";
+        flex: 0 0 8px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #f2c94c;
+    }
+
+    .nav > a:hover,
+    .nav > a:active { background: #f5eff8 !important; }
+
+    .nav .nav-category-group {
+        order: 3;
+        width: 100% !important;
+        margin: 8px 0 !important;
+        padding: 12px !important;
+        border-radius: 12px !important;
+        background: #f7f3f9 !important;
+    }
+
+    .nav .nav-category-toggle {
+        width: 100% !important;
+        padding: 0 0 10px !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: #7a6f80 !important;
+        font-size: 11px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.12em !important;
+        text-align: left !important;
+        text-transform: uppercase !important;
+        pointer-events: none;
+    }
+
+    .nav .nav-category-menu,
+    .nav .nav-category-menu[hidden] {
+        position: static !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    .nav .nav-category-option {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        padding: 9px 13px !important;
+        border: 1px solid #e1d6e6 !important;
+        border-radius: 999px !important;
+        background: #fff !important;
+        color: #34103e !important;
+        font-size: 13px !important;
+        font-weight: 650 !important;
+        text-align: left !important;
+    }
+
+    .nav .nav-category-option.active,
+    .nav .nav-category-option:hover {
+        border-color: #34103e !important;
+        background: #34103e !important;
+        color: #fff !important;
+    }
+
+    .nav > a[href="#kontakt"] { order: 4; }
+
+    .nav-extra {
+        order: 5;
+        display: grid !important;
+        gap: 10px;
+        margin-top: auto;
+        padding-top: 18px;
+    }
+
+    .nav-extra-messenger {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 46px;
+        border-radius: 12px;
+        background: #34103e;
+        color: #fff !important;
+        font-size: 15px;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .nav-extra-messenger {
+        width: 100% !important;
+        padding: 0 16px !important;
+        line-height: 1 !important;
+    }
+    .nav-extra-messenger svg { flex: 0 0 22px; width: 22px; height: 22px; color: #fff; }
+    .nav-extra-messenger span { display: block; line-height: 1.2; }
+
+    .nav-extra small {
+        color: #7a6f80;
+        font-size: 12px;
+        line-height: 1.5;
+        text-align: center;
+    }
+}
+
+@media (min-width: 801px) {
+    .nav-extra { display: none !important; }
+}
