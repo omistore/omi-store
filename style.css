@@ -7254,3 +7254,35 @@ footer {
 @media (prefers-reduced-motion: reduce) {
     .weekly-top-card, .weekly-top-media img { transition: none; }
 }
+
+/* Top produktet e javës: version kompakt për telefon */
+@media (max-width: 700px) {
+    .weekly-top { margin-top: 26px; padding: 0 10px; }
+    .weekly-top-inner { padding: 18px 0 16px; border-radius: 14px; }
+    .weekly-top-head { gap: 10px; padding: 0 14px; margin-bottom: 14px; }
+    .weekly-top-label { padding: 4px 9px; font-size: 9px; letter-spacing: 0.1em; }
+    .weekly-top-label svg { width: 12px; height: 12px; }
+    .weekly-top-titles h2 { margin: 8px 0 4px; font-size: 21px; }
+    .weekly-top-titles p { font-size: 12px; line-height: 1.4; }
+    .weekly-top-timer { display: flex; align-items: center; gap: 8px; }
+    .weekly-top-timer small { margin: 0; font-size: 10px; max-width: 90px; line-height: 1.3; }
+    .weekly-top-countdown { gap: 5px; }
+    .weekly-top-countdown span { min-width: 40px; padding: 5px 4px 4px; border-radius: 7px; }
+    .weekly-top-countdown b { font-size: 15px; }
+    .weekly-top-countdown i { margin-top: 2px; font-size: 8px; }
+    .weekly-top-track { gap: 10px; padding: 2px 14px 6px; scroll-padding: 14px; }
+    .weekly-top-card { flex: 0 0 42%; border-radius: 10px; }
+    .weekly-top-rank { top: 7px; left: 7px; width: 26px; height: 26px; font-size: 11px; }
+    .weekly-top-card:first-child .weekly-top-rank { width: 28px; height: 28px; font-size: 12px; }
+    .weekly-top-discount { top: 8px; right: 7px; padding: 3px 6px; border-radius: 4px; font-size: 10px; }
+    .weekly-top-body { padding: 9px 9px 10px; }
+    .weekly-top-body h3 { min-height: 32px; margin-bottom: 4px; font-size: 12px; line-height: 1.3; }
+    .weekly-top-rating { gap: 4px; margin-bottom: 6px; }
+    .weekly-top-rating span { font-size: 9px; letter-spacing: 0; }
+    .weekly-top-rating small { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .weekly-top-price { gap: 5px; margin-bottom: 8px; }
+    .weekly-top-price del { font-size: 10px; }
+    .weekly-top-price strong { font-size: 16px; }
+    .weekly-top-buy { min-height: 32px; padding: 0 6px; border-radius: 6px; font-size: 11px; }
+    .weekly-top-view { display: none; }
+}
