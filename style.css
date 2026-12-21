@@ -7801,3 +7801,19 @@ footer {
 @media (min-width: 801px) {
     .nav-extra { display: none !important; }
 }
+
+/* Shiriti i verdhë: shkronja më të mëdha, e njëjta lartësi */
+.shipping-info-banner {
+    height: 31px !important;
+    min-height: 31px !important;
+    max-height: 31px !important;
+    overflow: hidden !important;
+}
+.shipping-info-track { height: 31px; align-items: center; }
+.shipping-info-item,
+.shipping-info-item strong,
+.shipping-info-item b {
+    font-size: 13px !important;
+    line-height: 16px !important;
+}
+.shipping-info-item svg { width: 16px !important; height: 16px !important; }
