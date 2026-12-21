@@ -11,6 +11,21 @@ const nav = document.getElementById("nav");
 const categoryMenuToggle = document.getElementById("categoryMenuToggle");
 const navCategoryMenu = document.getElementById("navCategoryMenu");
 
+// Faqja hapet gjithmonë në fillim, edhe kur adresa ka #produktet ose kur rifreskohet.
+if (window.location.hash && document.getElementById("ballina")) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+window.scrollTo(0, 0);
+let userMovedPage = false;
+["wheel", "touchstart", "keydown", "mousedown"].forEach((type) => {
+    window.addEventListener(type, () => { userMovedPage = true; }, { once: true, passive: true });
+});
+window.addEventListener("load", () => {
+    if (userMovedPage) return;
+    window.scrollTo(0, 0);
+    setTimeout(() => { if (!userMovedPage) window.scrollTo(0, 0); }, 60);
+});
+
 if (/\/index\.html$/i.test(window.location.pathname) || window.location.hash === "#ballina") {
     const cleanPath = window.location.pathname.replace(/\/index\.html$/i, "/");
     const cleanHash = window.location.hash === "#ballina" ? "" : window.location.hash;
