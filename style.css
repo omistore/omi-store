@@ -6629,7 +6629,7 @@ footer {
     align-items: center;
     gap: 24px;
     min-height: 30px;
-    animation: shipping-info-scroll 32s linear infinite;
+    animation: shipping-info-scroll 16s linear infinite;
 }
 
 .shipping-info-item {
