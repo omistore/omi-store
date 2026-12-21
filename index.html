@@ -47,9 +47,36 @@
     ]
   }
   </script>
+  <style>
+    .omi-intro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#7b2bb8 0%,#4a0d72 45%,#250031 100%);transition:opacity .2s ease,visibility 0s linear .2s}
+    .omi-intro img{width:120px;height:auto;filter:drop-shadow(0 0 18px rgba(242,201,76,.55));animation:omi-intro-spin .6s cubic-bezier(.4,0,.2,1) both}
+    .omi-intro.is-done{opacity:0;visibility:hidden}
+    @keyframes omi-intro-spin{from{transform:perspective(600px) rotateY(-180deg) scale(.7);opacity:.2}to{transform:perspective(600px) rotateY(0) scale(1);opacity:1}}
+    @media (prefers-reduced-motion:reduce){.omi-intro{display:none}}
+  </style>
   <link rel="stylesheet" href="./style.css?v=76" />
 </head>
 <body>
+  <div class="omi-intro" id="omiIntro" aria-hidden="true"><img src="./logo-header-small.png?v=1" alt="" width="120" height="89" /></div>
+  <script>
+    (function () {
+      var intro = document.getElementById("omiIntro");
+      var seen = false;
+      try { seen = sessionStorage.getItem("omiIntroSeen") === "1"; sessionStorage.setItem("omiIntroSeen", "1"); } catch (e) {}
+      if (seen) { intro.remove(); return; }
+      var start = Date.now();
+      function hide() {
+        var wait = Math.max(0, 800 - (Date.now() - start));
+        setTimeout(function () {
+          intro.classList.add("is-done");
+          setTimeout(function () { intro.remove(); }, 250);
+        }, wait);
+      }
+      if (document.readyState !== "loading") hide();
+      else document.addEventListener("DOMContentLoaded", hide);
+      setTimeout(hide, 1600);
+    })();
+  </script>
   <header class="header">
     <a class="logo" href="./" aria-label="OMI STORE">
       <img src="./logo-header-small.png?v=1" alt="OMI STORE" decoding="async" fetchpriority="high" />
