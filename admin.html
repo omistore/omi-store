@@ -160,6 +160,27 @@
       .bulk-bar { align-items: flex-start; flex-direction: column; }
       .dialog-actions { flex-wrap: wrap; }
     }
+    .contact-links { display: inline-flex; gap: 5px; margin-top: 4px; }
+    .contact-link { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: #fff; font-size: 10px; font-weight: 900; text-decoration: none; }
+    .contact-link.wa { background: #25d366; }
+    .contact-link.vb { background: #7360f2; }
+    .contact-link.tel { background: #34103e; }
+    .dup-warning { display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 999px; background: #fff1d6; color: #8a5c00; font-size: 10.5px; font-weight: 800; }
+    .best-sellers .compact-row strong.qty { color: #5e1b76; }
+    .best-sellers-actions { padding: 10px 14px 14px; }
+    @media (max-width: 680px) {
+      #ordersTable table { min-width: 0; }
+      #ordersTable thead { display: none; }
+      #ordersTable tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px; border-bottom: 1px solid #eee9f0; }
+      #ordersTable td { padding: 0; border: 0; font-size: 13px; }
+      #ordersTable td:nth-child(3) { grid-column: 1 / -1; color: #4d4352; }
+      #ordersTable td:nth-child(6) { grid-column: 1 / -1; }
+      #ordersTable td small { display: block; }
+      #ordersTable .actions { flex-wrap: wrap; gap: 6px; }
+      #ordersTable .mini-btn { padding: 9px 11px; font-size: 13px; }
+      #ordersTable select.control { width: 100%; padding: 9px; }
+      .contact-link { width: 32px; height: 32px; font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -204,6 +225,11 @@
           <article class="card">
             <div class="card-head"><h2>Stok i ulët</h2><small>5 ose më pak</small></div>
             <div class="card-body low-stock-list" id="lowStockProducts"></div>
+          </article>
+          <article class="card best-sellers" style="grid-column: 1 / -1">
+            <div class="card-head"><h2>Më të shiturat këtë javë</h2><small>7 ditët e fundit, pa porositë e anuluara</small></div>
+            <div class="card-body" id="bestSellers"></div>
+            <div class="best-sellers-actions"><button class="secondary-btn" id="useBestSellers" type="button">Vendosi te Top produktet e javës</button></div>
           </article>
         </div>
       </section>
@@ -455,6 +481,70 @@
       const date = new Date(value);
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     }
+    function phoneDigits(order) {
+      let digits = String(order?.customer?.phone || "").replace(/[^\d+]/g, "");
+      if (digits.startsWith("+")) return digits.slice(1).replace(/\D/g, "");
+      digits = digits.replace(/\D/g, "");
+      if (digits.startsWith("00")) return digits.slice(2);
+      const country = normalize(order?.customer?.country || "Kosovë");
+      const code = country.includes("shqip") ? "355" : country.includes("maqed") ? "389" : "383";
+      if (digits.startsWith("0")) return code + digits.slice(1);
+      if (digits.length <= 9) return code + digits;
+      return digits;
+    }
+    function contactLinks(order) {
+      const digits = phoneDigits(order);
+      if (digits.length < 8) return "";
+      return `<span class="contact-links"><a class="contact-link tel" href="tel:+${digits}" title="Thirr">📞</a><a class="contact-link wa" href="https://wa.me/${digits}" target="_blank" rel="noopener" title="WhatsApp">WA</a><a class="contact-link vb" href="viber://chat?number=%2B${digits}" title="Viber">VB</a></span>`;
+    }
+    function duplicateOf(order) {
+      const digits = phoneDigits(order);
+      if (digits.length < 8 || order.status === "Anuluar") return null;
+      const time = new Date(order.created_at).getTime();
+      return orders.find((other) => other !== order && other.status !== "Anuluar" && phoneDigits(other) === digits && Math.abs(new Date(other.created_at).getTime() - time) < 86400000) || null;
+    }
+    function courierText(order) {
+      const items = (order.items || []).map((item) => `${item.name} x${item.quantity}`).join(", ");
+      return [
+        order.customer?.name,
+        order.customer?.phone,
+        [order.customer?.city, order.customer?.address].filter(Boolean).join(", "),
+        order.customer?.country && order.customer.country !== "Kosovë" ? order.customer.country : "",
+        items,
+        `Për pagesë: ${formatPrice(order.total)}`,
+        order.customer?.note ? `Shënim: ${order.customer.note}` : ""
+      ].filter(Boolean).join("\n");
+    }
+    async function copyCourier(order) {
+      try {
+        await navigator.clipboard.writeText(courierText(order));
+        toast("U kopjua për korrierin.");
+      } catch {
+        prompt("Kopjojeni tekstin:", courierText(order).replace(/\n/g, " | "));
+      }
+    }
+    function weeklyBestSellers() {
+      const since = Date.now() - 7 * 86400000;
+      const totals = new Map();
+      orders.filter((order) => order.status !== "Anuluar" && new Date(order.created_at).getTime() >= since).forEach((order) => {
+        (order.items || []).forEach((item) => {
+          const key = String(item.name || "").trim();
+          if (!key) return;
+          const entry = totals.get(key) || { name: key, quantity: 0, revenue: 0 };
+          entry.quantity += Number(item.quantity || 0);
+          entry.revenue += Number(item.price || 0) * Number(item.quantity || 0);
+          totals.set(key, entry);
+        });
+      });
+      return [...totals.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue);
+    }
+    function renderBestSellers() {
+      const list = weeklyBestSellers().slice(0, 8);
+      document.getElementById("bestSellers").innerHTML = list.length ? list.map((entry, index) => `
+        <div class="compact-row"><div><strong>#${index + 1} ${escapeHtml(entry.name)}</strong><small>${escapeHtml(formatPrice(entry.revenue))} shitje</small></div><strong class="qty">${escapeHtml(entry.quantity)} copë</strong></div>`).join("") : '<div class="empty">Nuk ka shitje në 7 ditët e fundit.</div>';
+      document.getElementById("useBestSellers").disabled = list.length === 0;
+    }
+
     function renderDashboard() {
       const nonCancelled = orders.filter((order) => order.status !== "Anuluar");
       const revenue = nonCancelled.filter((order) => order.status === "Dorëzuar").reduce((sum, order) => sum + Number(order.total || 0), 0);
@@ -471,6 +561,7 @@
       document.getElementById("lowStockProducts").innerHTML = products.filter((product) => product.active && Number(product.stock || 0) <= 5)
         .sort((a,b) => Number(a.stock) - Number(b.stock)).map((product) => `
           <div class="compact-row"><div><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.category)}</small></div><strong class="stock-low">${escapeHtml(product.stock)} copë</strong></div>`).join("") || '<div class="empty">Nuk ka produkte me stok të ulët.</div>';
+      renderBestSellers();
     }
 
     function renderOrders() {
@@ -484,13 +575,17 @@
         <table><thead><tr><th>Porosia</th><th>Klienti</th><th>Produktet</th><th>Totali</th><th>Statusi</th><th>Veprime</th></tr></thead>
         <tbody>${visible.map((order) => `
           <tr data-order-row="${escapeHtml(order.order_number)}" style="cursor:pointer"><td><strong>${escapeHtml(order.order_number)}</strong><small>${escapeHtml(formatDate(order.created_at))}</small></td>
-          <td><strong>${escapeHtml(order.customer?.name)}</strong><small>${escapeHtml(order.customer?.phone)}</small><small>${escapeHtml(order.customer?.city)}</small></td>
+          <td><strong>${escapeHtml(order.customer?.name)}</strong><small>${escapeHtml(order.customer?.phone)}</small><small>${escapeHtml(order.customer?.city)}</small>${contactLinks(order)}${duplicateOf(order) ? `<span class="dup-warning" title="I njëjti numër ka edhe porosinë ${escapeHtml(duplicateOf(order).order_number)}">⚠ Porosi e dyfishtë?</span>` : ""}</td>
           <td>${(order.items || []).map((item) => `${escapeHtml(item.name)} × ${escapeHtml(item.quantity)}`).join("<br>")}</td>
           <td><strong>${escapeHtml(formatPrice(order.total))}</strong><small>${escapeHtml(order.payment)}</small></td>
           <td><select class="control" data-order-number="${escapeHtml(order.order_number)}">${["I ri","Konfirmuar","Në transport","Dorëzuar","Anuluar"].map((status) => `<option${status === order.status ? " selected" : ""}>${escapeHtml(status)}</option>`).join("")}</select></td>
-          <td><div class="actions"><button class="mini-btn" type="button" data-order-details="${escapeHtml(order.order_number)}">Detaje</button><button class="mini-btn" type="button" data-order-edit="${escapeHtml(order.order_number)}">Edito</button><button class="mini-btn danger" type="button" data-order-delete="${escapeHtml(order.order_number)}">Fshi</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nuk u gjet asnjë porosi.</div>';
+          <td><div class="actions"><button class="mini-btn" type="button" data-order-courier="${escapeHtml(order.order_number)}">Kopjo për korrierin</button><button class="mini-btn" type="button" data-order-details="${escapeHtml(order.order_number)}">Detaje</button><button class="mini-btn" type="button" data-order-edit="${escapeHtml(order.order_number)}">Edito</button><button class="mini-btn danger" type="button" data-order-delete="${escapeHtml(order.order_number)}">Fshi</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nuk u gjet asnjë porosi.</div>';
       document.querySelectorAll("select[data-order-number]").forEach((select) => select.addEventListener("change", changeOrderStatus));
       document.querySelectorAll("[data-order-details]").forEach((button) => button.addEventListener("click", () => openOrderDialog(button.dataset.orderDetails)));
+      document.querySelectorAll("[data-order-courier]").forEach((button) => button.addEventListener("click", () => {
+        const order = orders.find((item) => item.order_number === button.dataset.orderCourier);
+        if (order) copyCourier(order);
+      }));
       document.querySelectorAll("[data-order-edit]").forEach((button) => button.addEventListener("click", () => openOrderEditDialog(button.dataset.orderEdit)));
       document.querySelectorAll("[data-order-delete]").forEach((button) => button.addEventListener("click", () => deleteOrder(button.dataset.orderDelete)));
     }
@@ -520,12 +615,13 @@
       document.getElementById("orderDialogTitle").textContent = `Porosia ${order.order_number}`;
       document.getElementById("orderDialogBody").innerHTML = `
         <div class="detail-grid">
-          <div class="detail-box"><h3>Klienti</h3><p><strong>${escapeHtml(order.customer?.name)}</strong></p><p>${escapeHtml(order.customer?.phone)}</p><p>${escapeHtml(order.customer?.country || "Kosovë")}</p><p>${escapeHtml(order.customer?.city)}</p><p>${escapeHtml(order.customer?.address)}</p>${order.customer?.note ? `<p>Shënim: ${escapeHtml(order.customer.note)}</p>` : ""}</div>
+          <div class="detail-box"><h3>Klienti</h3><p><strong>${escapeHtml(order.customer?.name)}</strong></p><p>${escapeHtml(order.customer?.phone)}</p><p>${contactLinks(order)}</p><p>${escapeHtml(order.customer?.country || "Kosovë")}</p><p>${escapeHtml(order.customer?.city)}</p><p>${escapeHtml(order.customer?.address)}</p>${order.customer?.note ? `<p>Shënim: ${escapeHtml(order.customer.note)}</p>` : ""}</div>
           <div class="detail-box"><h3>Porosia</h3><p>Data: ${escapeHtml(formatDate(order.created_at))}</p><p>Statusi: ${escapeHtml(order.status)}</p><p>Pagesa: ${escapeHtml(order.payment)}</p><p>Dërgesa: ${escapeHtml(formatPrice(order.shipping_fee || (order.customer?.country === "Kosovë" ? 2 : 5)))}</p><p><strong>Totali: ${escapeHtml(formatPrice(order.total))}</strong></p></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Produkti</th><th>Sasia</th><th>Çmimi</th><th>Totali</th></tr></thead><tbody>${(order.items || []).map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.quantity)}</td><td>${escapeHtml(formatPrice(item.price))}</td><td>${escapeHtml(formatPrice(Number(item.price) * Number(item.quantity)))}</td></tr>`).join("")}</tbody></table></div>
-        <div class="dialog-actions"><button class="secondary-btn" type="button" data-copy-order="${escapeHtml(order.order_number)}">Kopjo porosinë</button><button class="primary-btn" type="button" data-print-order="${escapeHtml(order.order_number)}">Printo</button></div>`;
+        <div class="dialog-actions"><button class="secondary-btn" type="button" data-copy-courier="${escapeHtml(order.order_number)}">Kopjo për korrierin</button><button class="secondary-btn" type="button" data-copy-order="${escapeHtml(order.order_number)}">Kopjo porosinë</button><button class="primary-btn" type="button" data-print-order="${escapeHtml(order.order_number)}">Printo</button></div>`;
       document.querySelector("[data-copy-order]").addEventListener("click", () => copyOrder(order));
+      document.querySelector("[data-copy-courier]").addEventListener("click", () => copyCourier(order));
       document.querySelector("[data-print-order]").addEventListener("click", () => printOrder(order));
       document.getElementById("orderDialog").showModal();
     }
@@ -959,6 +1055,20 @@
 
     document.getElementById("clearWeeklyTop").addEventListener("click", () => saveWeeklyTop([]));
 
+    document.getElementById("useBestSellers").addEventListener("click", () => {
+      const ids = [];
+      weeklyBestSellers().forEach((entry) => {
+        const product = products.find((item) => normalize(item.name) === normalize(entry.name) && item.active !== false && Number(item.stock || 0) > 0);
+        if (product && !ids.includes(String(product.id)) && ids.length < WEEKLY_TOP_SLOTS) ids.push(String(product.id));
+      });
+      if (!ids.length) { toast("Produktet e shitura nuk u gjetën në listën aktuale të produkteve."); return; }
+      renderWeeklyTopAdmin();
+      document.querySelectorAll("[data-weekly-slot]").forEach((select, index) => { select.value = ids[index] || ""; });
+      activateView("siteView");
+      document.getElementById("weeklyTopForm").scrollIntoView({ behavior: "smooth", block: "start" });
+      toast("Kontrolloni renditjen dhe shtypni “Ruaj top produktet”.");
+    });
+
     function renderHeroPreview(src, alt) {
       document.getElementById("heroImagePreview").innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" />`;
     }
@@ -1178,7 +1288,49 @@
       const hashView = { "#dashboard": "dashboardView", "#orders": "ordersView", "#products": "productsView", "#site": "siteView", "#audit": "auditView" }[location.hash];
       if (hashView) activateView(hashView);
       await refreshData();
+      startOrderWatch();
     }
+
+    let orderWatchTimer = null;
+    let newOrderCount = 0;
+    const baseTitle = document.title;
+    function beep() {
+      try {
+        const context = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.18].forEach((delay) => {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.frequency.value = 880;
+          gain.gain.setValueAtTime(0.0001, context.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.25, context.currentTime + delay + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + delay + 0.15);
+          oscillator.connect(gain).connect(context.destination);
+          oscillator.start(context.currentTime + delay);
+          oscillator.stop(context.currentTime + delay + 0.16);
+        });
+      } catch {}
+    }
+    function startOrderWatch() {
+      if (orderWatchTimer) return;
+      orderWatchTimer = setInterval(async () => {
+        try {
+          const latest = await window.OmiSupabase.getOrders();
+          const known = new Set(orders.map((order) => order.order_number));
+          const fresh = (latest || []).filter((order) => !known.has(order.order_number));
+          if (!fresh.length) return;
+          orders = latest;
+          newOrderCount += fresh.length;
+          document.title = `(${newOrderCount}) Porosi e re · ${baseTitle}`;
+          renderDashboard();
+          renderOrders();
+          beep();
+          toast(fresh.length === 1 ? `Porosi e re: ${fresh[0].customer?.name || fresh[0].order_number}` : `${fresh.length} porosi të reja`);
+        } catch {}
+      }, 60000);
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { newOrderCount = 0; document.title = baseTitle; }
+    });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && document.activeElement === document.getElementById("adminPassword")) document.getElementById("loginBtn").click();
     });
