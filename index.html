@@ -47,7 +47,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=69" />
+  <link rel="stylesheet" href="./style.css?v=70" />
 </head>
 <body>
   <header class="header">
@@ -97,6 +97,15 @@
       <div class="hero-content">
         <span class="hero-badge">Produkte praktike • Shitje online</span>
         <h1 class="visually-hidden">Porosit online në Kosovë me OMI STORE</h1>
+        <a class="hero-deal" id="heroDeal" href="#top-javes" hidden>
+          <span class="hero-deal-img"><img id="heroDealImage" src="" alt="" decoding="async" /><b id="heroDealDiscount"></b></span>
+          <span class="hero-deal-text">
+            <small>🔥 Oferta e javës</small>
+            <strong id="heroDealName"></strong>
+            <span class="hero-deal-price"><del id="heroDealOld"></del><em id="heroDealPrice"></em></span>
+          </span>
+          <span class="hero-deal-go" aria-hidden="true">→</span>
+        </a>
         <div class="hero-buttons">
           <a class="hero-btn" href="#produktet">Shiko produktet <span aria-hidden="true">→</span></a>
           <a class="hero-secondary" href="#kontakt">Na kontaktoni</a>
@@ -329,6 +338,6 @@
 
   <script src="./supabase-config.js"></script>
   <script src="./supabase-client.js?v=4"></script>
-  <script src="./script.js?v=25"></script>
+  <script src="./script.js?v=26"></script>
 </body>
 </html>

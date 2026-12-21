@@ -838,9 +838,28 @@ function renderWeeklyTop(products, chosenIds = []) {
         }, { once: true });
     });
 
+    renderHeroDeal(topProducts[0]);
     section.hidden = false;
     updateWeeklyTopCountdown();
     if (!weeklyTopTimer) weeklyTopTimer = setInterval(updateWeeklyTopCountdown, 30000);
+}
+
+function renderHeroDeal(item) {
+    const deal = document.getElementById("heroDeal");
+    if (!deal || !item) return;
+    const image = window.OmiSupabase.getProductImages(item.product)[0] || "logo.png";
+    const dealImage = document.getElementById("heroDealImage");
+    dealImage.src = image;
+    dealImage.alt = item.product.name || "";
+    dealImage.addEventListener("error", () => { dealImage.src = "./favicon.png"; }, { once: true });
+    document.getElementById("heroDealName").textContent = item.product.name || "";
+    const discount = document.getElementById("heroDealDiscount");
+    discount.textContent = item.discount > 0 ? `-${Math.round(item.discount * 100)}%` : "";
+    discount.hidden = !(item.discount > 0);
+    document.getElementById("heroDealOld").textContent = item.discount > 0 ? formatProductPrice(item.oldPrice) : "";
+    document.getElementById("heroDealPrice").textContent = formatProductPrice(item.price);
+    deal.setAttribute("aria-label", `Oferta e javës: ${item.product.name}, ${formatProductPrice(item.price)}`);
+    deal.hidden = false;
 }
 
 function getWeeklyTopGridCard(element) {
