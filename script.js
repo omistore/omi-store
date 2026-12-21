@@ -243,6 +243,7 @@ async function loadProductsFromSupabase() {
         });
         synchronizeCartStock(products);
         enforceOutOfStockCards();
+        siteSettingsHeroDealId = typeof siteSettings?.hero_deal_product === "string" ? siteSettings.hero_deal_product : "";
         renderWeeklyTop(products, siteSettings?.weekly_top);
         if (products.length === 0) {
             grid.innerHTML = "";
@@ -745,6 +746,10 @@ checkoutBtn?.addEventListener("click", (event) => {
 
 /* ===== TOP PRODUKTET E JAVËS ===== */
 const WEEKLY_TOP_LIMIT = 4;
+// Produkti që del te "Oferta e javës" në ballinë (Go Kart Lamborgini).
+// Nëse mbaron stoku ose fshihet, del automatikisht produkti #1 i top javës.
+const HERO_DEAL_PRODUCT_ID = "b6ede2c3-4d30-49d4-abb1-acd9dded120f";
+let siteSettingsHeroDealId = "";
 let weeklyTopTimer = null;
 
 function pickWeeklyTopProducts(products, chosenIds = []) {
@@ -838,7 +843,9 @@ function renderWeeklyTop(products, chosenIds = []) {
         }, { once: true });
     });
 
-    renderHeroDeal(topProducts[0]);
+    const heroDealId = (siteSettingsHeroDealId || HERO_DEAL_PRODUCT_ID);
+    const heroPick = pickWeeklyTopProducts(products || [], [heroDealId])[0];
+    renderHeroDeal(heroPick && String(heroPick.product.id) === heroDealId ? heroPick : topProducts[0]);
     section.hidden = false;
     updateWeeklyTopCountdown();
     if (!weeklyTopTimer) weeklyTopTimer = setInterval(updateWeeklyTopCountdown, 30000);
@@ -859,8 +866,17 @@ function renderHeroDeal(item) {
     document.getElementById("heroDealOld").textContent = item.discount > 0 ? formatProductPrice(item.oldPrice) : "";
     document.getElementById("heroDealPrice").textContent = formatProductPrice(item.price);
     deal.setAttribute("aria-label", `Oferta e javës: ${item.product.name}, ${formatProductPrice(item.price)}`);
+    deal.dataset.gridIndex = String(item.index);
     deal.hidden = false;
 }
+
+document.getElementById("heroDeal")?.addEventListener("click", (event) => {
+    const deal = event.currentTarget;
+    const gridCard = document.querySelectorAll("#productGrid .product")[Number(deal.dataset.gridIndex)];
+    if (!gridCard) return;
+    event.preventDefault();
+    openProductDialog(gridCard);
+});
 
 function getWeeklyTopGridCard(element) {
     const card = element.closest(".weekly-top-card");
