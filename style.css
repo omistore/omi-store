@@ -7553,3 +7553,41 @@ footer {
 
 .hero-badge + .hero-buttons,
 .hero-badge + .visually-hidden + .hero-buttons { margin-top: 22px; }
+
+/* Top produktet e javës: kompakt në PC/laptop */
+@media (min-width: 701px) {
+    .weekly-top-inner { padding: 30px 30px 30px; }
+    .weekly-top-head { margin-bottom: 22px; }
+    .weekly-top-titles h2 { margin: 10px 0 6px; font-size: clamp(24px, 2.6vw, 34px); }
+    .weekly-top-titles p { font-size: 13px; }
+    .weekly-top-countdown span { min-width: 50px; padding: 7px 5px 6px; }
+    .weekly-top-countdown b { font-size: 18px; }
+    .weekly-top-track {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        max-width: 1000px;
+    }
+    .weekly-top-media { aspect-ratio: 4 / 3; }
+    .weekly-top-rank { top: 9px; left: 9px; width: 32px; height: 32px; font-size: 12px; }
+    .weekly-top-card:first-child .weekly-top-rank { width: 36px; height: 36px; font-size: 13px; }
+    .weekly-top-discount { top: 10px; right: 9px; padding: 4px 7px; font-size: 11px; }
+    .weekly-top-body { padding: 12px 12px 14px; }
+    .weekly-top-body h3 { min-height: 36px; font-size: 13.5px; }
+    .weekly-top-rating { margin-bottom: 8px; }
+    .weekly-top-rating span { font-size: 11px; }
+    .weekly-top-rating small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .weekly-top-price { margin-bottom: 10px; }
+    .weekly-top-price strong { font-size: 19px; }
+    .weekly-top-buy { min-height: 36px; font-size: 12px; }
+    .weekly-top-view { width: 36px; flex-basis: 36px; min-height: 36px; }
+}
+
+@media (min-width: 701px) and (max-width: 1000px) {
+    .weekly-top-inner { padding: 24px 20px; }
+    .weekly-top-track { gap: 10px; }
+    .weekly-top-body h3 { font-size: 12.5px; }
+    .weekly-top-price del { font-size: 11px; }
+    .weekly-top-price strong { font-size: 16px; }
+    .weekly-top-buy { font-size: 11px; padding: 0 6px; }
+    .weekly-top-view { display: none; }
+}
