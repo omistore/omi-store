@@ -47,7 +47,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=64" />
+  <link rel="stylesheet" href="./style.css?v=65" />
 </head>
 <body>
   <header class="header">
@@ -102,9 +102,17 @@
           <a class="hero-btn" href="#produktet">Shiko produktet <span aria-hidden="true">→</span></a>
           <a class="hero-secondary" href="#kontakt">Na kontaktoni</a>
         </div>
+        <ul class="hero-trust" aria-label="Pse OMI STORE">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>Pagesa në dorëzim</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>Dërgesa 2€ në Kosovë</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>Përgjigje e shpejtë në Messenger</li>
+        </ul>
       </div>
       <div class="hero-showcase" aria-label="Përzgjedhje produktesh OMI STORE">
-        <img class="hero-composition" src="./hero-products.png?v=2" alt="Përzgjedhje produktesh OMI STORE" decoding="async" fetchpriority="high" />
+        <picture>
+          <source type="image/webp" srcset="./hero-products-small.webp?v=1 1000w, ./hero-products.webp?v=1 1536w" sizes="(max-width: 700px) 100vw, 50vw" />
+          <img class="hero-composition" src="./hero-products.png?v=2" alt="Përzgjedhje produktesh OMI STORE" width="1536" height="1024" decoding="async" fetchpriority="high" />
+        </picture>
       </div>
     </section>
 
@@ -176,162 +184,13 @@
         </div>
       </div>
 
-      <div class="grid" id="productGrid">
-        <article class="product" data-name="sprej izolues i zi" data-category="Mjete pune" data-price="10" data-image="sprejizi.jpg.jpg" data-description="1+1 paketë">
-          <div class="product-image">
-            <img src="sprejizi.jpg.jpg" alt="Sprej izolues i zi" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge sale">Oferta</span>
-          </div>
-          <div class="product-info">
-            <h3>Sprej Izolues i Zi</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">10€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Sprej Izolues i Zi">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="sprej izolues i bardhë" data-category="Mjete pune" data-price="13" data-image="sprejibardh.jpg.jpg" data-description="1+1 paketë">
-          <div class="product-image">
-            <img src="sprejibardh.jpg.jpg" alt="Sprej izolues i bardhë" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">I ri</span>
-          </div>
-          <div class="product-info">
-            <h3>Sprej Izolues i Bardhë</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">13€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Sprej Izolues i Bardhë">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="riparues çarjesh" data-category="Mjete pune" data-price="10" data-image="riparues.jpg.png" data-description="1+1 paketë">
-          <div class="product-image">
-            <img src="riparues.jpg.png" alt="Riparues çarjesh" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Popullor</span>
-          </div>
-          <div class="product-info">
-            <h3>Riparues Çarjesh</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">10€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Riparues Çarjesh">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="çakmak me orë" data-category="Teknologji" data-price="15" data-image="cakmak.jpg.jpg" data-description="Model elegant">
-          <div class="product-image">
-            <img src="cakmak.jpg.jpg" alt="Çakmak me orë" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge sale">Ofertë</span>
-          </div>
-          <div class="product-info">
-            <h3>Çakmak me Orë</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">15€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Çakmak me Orë">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="portë sigurie" data-category="Shtëpi" data-price="40" data-image="port.jpg.jpg" data-description="Model i fortë">
-          <div class="product-image">
-            <img src="port.jpg.jpg" alt="Portë sigurie" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Siguri</span>
-          </div>
-          <div class="product-info">
-            <h3>Portë Sigurie</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">40€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Portë Sigurie">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="go kart për fëmijë" data-category="Për fëmijë" data-price="120" data-image="gokart.jpg.jpg" data-description="Argëtim me siguri">
-          <div class="product-image">
-            <img src="gokart.jpg.jpg" alt="Go kart për fëmijë" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Për fëmijë</span>
-          </div>
-          <div class="product-info">
-            <h3>Go Kart për Fëmijë</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">120€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Go Kart për Fëmijë">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="raft për banjo" data-category="Shtëpi" data-price="15" data-image="raft.jpg.jpg" data-description="Model i thjeshtë">
-          <div class="product-image">
-            <img src="raft.jpg.jpg" alt="Raft për banjo" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Praktik</span>
-          </div>
-          <div class="product-info">
-            <h3>Raft për Banjo</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">15€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Raft për Banjo">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="drita solare për kopsht" data-category="Shtëpi" data-price="12" data-image="solare.jpg.jpeg" data-description="Pako 5 copë">
-          <div class="product-image">
-            <img src="solare.jpg.jpeg" alt="Drita solare për kopsht" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Shtëpi</span>
-          </div>
-          <div class="product-info">
-            <h3>Drita Solare për Kopsht</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">12€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Drita Solare për Kopsht">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="perde pvc për verandë" data-category="Shtëpi" data-price="15" data-image="perde.jpg.jpg" data-description="2x3">
-          <div class="product-image">
-            <img src="perde.jpg.jpg" alt="Perde PVC për verandë" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Për verandë</span>
-          </div>
-          <div class="product-info">
-            <h3>Perde PVC për Verandë</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">15€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Perde PVC për Verandë">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="topi sport" data-category="Sportive" data-price="12" data-image="sprejizi.jpg.jpg" data-description="Model sportiv">
-          <div class="product-image">
-            <img src="sprejizi.jpg.jpg" alt="Topi Sport" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Sportive</span>
-          </div>
-          <div class="product-info">
-            <h3>Topi Sport</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">12€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Topi Sport">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="toplloja e vogël" data-category="Për shtëpinë" data-price="25" data-image="sprejibardh.jpg.jpg" data-description="Të dobishme për shtëpinë">
-          <div class="product-image">
-            <img src="sprejibardh.jpg.jpg" alt="Toplloja e Vogël" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Për shtëpinë</span>
-          </div>
-          <div class="product-info">
-            <h3>Toplloja e Vogël</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">25€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Toplloja e Vogël">Shto në shportë</button>
-          </div>
-        </article>
-
-        <article class="product" data-name="aksesore tjetra" data-category="Të tjera" data-price="8" data-image="riparues.jpg.png" data-description="Të ndryshme">
-          <div class="product-image">
-            <img src="riparues.jpg.png" alt="Aksesore Tjetra" role="button" tabindex="0" loading="lazy" decoding="async" />
-            <span class="product-badge">Të tjera</span>
-          </div>
-          <div class="product-info">
-            <h3>Aksesore Tjetra</h3>
-            <button class="product-details-button" type="button">Shiko detajet</button>
-            <div class="price">8€</div>
-            <button class="btn-buy add-to-cart" type="button" data-product="Aksesore Tjetra">Shto në shportë</button>
-          </div>
-        </article>
+      <div class="grid" id="productGrid" aria-busy="true">
+        <div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
+        <div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
+        <div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
+        <div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
+        <div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
+        <div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
       </div>
 
       <div class="no-results" id="noResults">
@@ -374,6 +233,34 @@
       </dialog>
     </section>
 
+    <section class="how-to-order" aria-labelledby="howToOrderTitle">
+      <div class="section-header">
+        <span class="section-label">SI TË POROSISNI</span>
+        <h2 id="howToOrderTitle">Porosit në 3 hapa</h2>
+        <p>Pa kartelë, pa regjistrim. Paguani vetëm kur ta pranoni produktin.</p>
+      </div>
+      <ol class="how-to-order-steps">
+        <li>
+          <span class="how-step-number">1</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 7H6.2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>
+          <strong>Zgjidhni produktin</strong>
+          <small>Shtojeni në shportë një ose më shumë produkte.</small>
+        </li>
+        <li>
+          <span class="how-step-number">2</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg>
+          <strong>Plotësoni të dhënat</strong>
+          <small>Emri, numri i telefonit dhe adresa për dërgesë.</small>
+        </li>
+        <li>
+          <span class="how-step-number">3</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+          <strong>Paguani në dorëzim</strong>
+          <small>Korrieri ju sjell porosinë. Dërgesa 2€ Kosovë, 5€ Shqipëri dhe Maqedoni.</small>
+        </li>
+      </ol>
+    </section>
+
     <section class="contact" id="kontakt">
       <div class="contact-box">
         <span class="section-label">KONTAKTI</span>
@@ -395,8 +282,9 @@
     </section>
   </main>
 
-  <a class="messenger" href="https://m.me/61575553802511" target="_blank" rel="noreferrer">
-    <img src="./messenger.png" alt="Messenger" />
+  <a class="messenger-cta" href="https://m.me/61575553802511" target="_blank" rel="noreferrer" aria-label="Na shkruani në Messenger">
+    <img src="./messenger-icon.webp?v=1" alt="" width="28" height="28" />
+    <span>Na shkruaj</span>
   </a>
 
   <div class="cart-overlay" id="cartOverlay"></div>
@@ -442,6 +330,6 @@
 
   <script src="./supabase-config.js"></script>
   <script src="./supabase-client.js?v=4"></script>
-  <script src="./script.js?v=23"></script>
+  <script src="./script.js?v=24"></script>
 </body>
 </html>

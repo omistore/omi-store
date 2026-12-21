@@ -73,6 +73,10 @@ function getProductCategory(category) {
 
 function updateProductResults() {
     if (!searchInput || !noResults) return;
+    if (document.getElementById("productGrid")?.getAttribute("aria-busy") === "true") {
+        noResults.style.display = "none";
+        return;
+    }
 
     const searchValue = searchInput.value.toLowerCase().trim();
     let visibleProducts = 0;
@@ -243,8 +247,8 @@ async function loadProductsFromSupabase() {
             grid.innerHTML = "";
             noResults.style.display = "block";
         }
-        setupProductSearch();
         grid.removeAttribute("aria-busy");
+        setupProductSearch();
     } catch (error) {
         grid.removeAttribute("aria-busy");
         grid.innerHTML = `<div class="no-results" role="alert" style="grid-column:1/-1;display:block"><h3>Produktet nuk u ngarkuan</h3><p>Kontrolloni lidhjen e internetit dhe provoni përsëri.</p><button class="btn-buy" id="retryProductsButton" type="button">Provo përsëri</button><details><summary>Detaje teknike</summary><code>${escapeProductHtml(error.message)}</code></details></div>`;
