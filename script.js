@@ -224,6 +224,7 @@ async function loadProductsFromSupabase() {
                     <div class="product-image">
                         <img src="${escapeProductHtml(image)}" alt="${escapeProductHtml(product.name)}" loading="lazy" decoding="async"${stock > 0 ? ' role="button" tabindex="0"' : ""} />
                         <span class="product-badge ${oldPrice && oldPrice > price ? "sale" : ""}">${escapeProductHtml(badge)}</span>
+                        ${oldPrice && oldPrice > price ? `<span class="product-discount">-${Math.round((oldPrice - price) / oldPrice * 100)}%</span>` : ""}
                     </div>
                     <div class="product-info">
                         <h3>${escapeProductHtml(product.name)}</h3>

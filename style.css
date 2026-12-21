@@ -7516,3 +7516,25 @@ footer {
     .messenger-cta img { width: 30px; height: 30px; }
     .messenger-cta::before { top: 5px; left: 28px; }
 }
+
+/* Përqindja e zbritjes te produktet në ofertë */
+.product-image { position: relative; }
+
+.product-discount {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #e0245e;
+    box-shadow: 0 4px 12px rgba(224, 36, 94, 0.3);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+@media (max-width: 700px) {
+    .product-discount { top: 8px; right: 8px; padding: 3px 6px; border-radius: 4px; font-size: 10px; }
+}
