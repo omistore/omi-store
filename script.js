@@ -766,7 +766,10 @@ function pickWeeklyTopProducts(products, chosenIds = []) {
         const chosen = ids
             .map((id) => items.find((item) => String(item.product.id) === id))
             .filter(Boolean);
-        if (chosen.length) return chosen.slice(0, WEEKLY_TOP_LIMIT);
+        const rest = items
+            .filter((item) => !chosen.includes(item))
+            .sort((a, b) => (b.discount - a.discount) || (a.index - b.index));
+        return [...chosen, ...rest].slice(0, WEEKLY_TOP_LIMIT);
     }
     return items
         .sort((a, b) => (b.discount - a.discount) || (a.index - b.index))
@@ -797,7 +800,8 @@ function renderWeeklyTop(products, chosenIds = []) {
     const track = document.getElementById("weeklyTopTrack");
     if (!section || !track) return;
 
-    const topProducts = pickWeeklyTopProducts(products || [], chosenIds);
+    const adminIds = Array.isArray(chosenIds) ? chosenIds.filter(Boolean) : [];
+    const topProducts = pickWeeklyTopProducts(products || [], adminIds.length ? adminIds : [siteSettingsHeroDealId || HERO_DEAL_PRODUCT_ID]);
     if (topProducts.length < 1) {
         section.hidden = true;
         return;
