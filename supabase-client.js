@@ -243,9 +243,32 @@
     return readResponse(response);
   }
 
-  async function uploadProductImage(file) {
+  // Zvogëlon dhe kthen fotot në WebP para ngarkimit, që të harxhojnë më pak trafik.
+  async function compressImage(file, maxSide = 1000, quality = 0.78) {
+    try {
+      if (!file || !/^image\/(png|jpe?g|webp|bmp)$/i.test(file.type || "")) return file;
+      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, width, height);
+      bitmap.close?.();
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+      if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
+      const baseName = (file.name || "foto").replace(/\.[^.]+$/, "");
+      return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+    } catch {
+      return file;
+    }
+  }
+
+  async function uploadProductImage(originalFile) {
     const { url, anonKey } = getConfig();
     const session = await getValidSession();
+    const file = await compressImage(originalFile);
     const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     const path = `${crypto.randomUUID()}.${extension}`;
     const response = await fetch(`${url}/storage/v1/object/product-images/${encodeURIComponent(path)}`, {
@@ -254,6 +277,7 @@
         apikey: anonKey,
         Authorization: `Bearer ${session.access_token}`,
         "Content-Type": file.type || "application/octet-stream",
+        "cache-control": "31536000",
         "x-upsert": "false"
       },
       body: file
@@ -417,6 +441,7 @@
     updateSiteSettings,
     getProductImages,
     serializeProductImages,
+    compressImage,
     uploadProductImage,
     uploadProductImages,
     deleteProductImages,

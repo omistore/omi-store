@@ -263,6 +263,7 @@
         <div class="panel-head">
           <div><h1>Produktet</h1><p>Krijo, edito, përditëso stokun dhe menaxho produktet masivisht.</p></div>
           <div class="actions">
+            <button class="secondary-btn" id="optimizeImages" type="button">Optimizo fotot</button>
             <button class="secondary-btn" id="exportProducts" type="button">Eksporto CSV</button>
             <button class="primary-btn" id="refreshProducts" type="button">Rifresko</button>
           </div>
@@ -380,7 +381,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./supabase-config.js"></script>
-  <script src="./supabase-client.js?v=5"></script>
+  <script src="./supabase-client.js?v=6"></script>
   <script>
     const login = document.getElementById("login");
     const panel = document.getElementById("panel");
@@ -1054,6 +1055,58 @@
     });
 
     document.getElementById("clearWeeklyTop").addEventListener("click", () => saveWeeklyTop([]));
+
+    document.getElementById("optimizeImages").addEventListener("click", async () => {
+      const button = document.getElementById("optimizeImages");
+      if (!confirm("Fotot e produkteve do të zvogëlohen dhe kthehen në WebP, që faqja të harxhojë më pak trafik në Supabase. Pamja mbetet e njëjtë. Të vazhdoj?")) return;
+      const storageMarker = "/storage/v1/object/public/product-images/";
+      const label = button.textContent;
+      button.disabled = true;
+      let checked = 0, optimized = 0, savedBytes = 0, failed = 0;
+      const total = products.length;
+      try {
+        for (const [index, product] of products.entries()) {
+          button.textContent = `Duke optimizuar ${index + 1}/${total}…`;
+          const images = window.OmiSupabase.getProductImages(product);
+          const replaced = [];
+          const nextImages = [];
+          for (const imageUrl of images) {
+            checked++;
+            if (!imageUrl.includes(storageMarker)) { nextImages.push(imageUrl); continue; }
+            try {
+              const response = await fetch(imageUrl, { cache: "no-store" });
+              if (!response.ok) throw new Error(String(response.status));
+              const blob = await response.blob();
+              if (blob.size <= 180 * 1024 && blob.type === "image/webp") { nextImages.push(imageUrl); continue; }
+              const fileName = decodeURIComponent(imageUrl.split("/").pop().split("?")[0]) || "foto";
+              const file = new File([blob], fileName, { type: blob.type || "image/jpeg" });
+              const compressed = await window.OmiSupabase.compressImage(file);
+              if (compressed === file || compressed.size > blob.size * 0.8) { nextImages.push(imageUrl); continue; }
+              const newUrl = await window.OmiSupabase.uploadProductImage(compressed);
+              nextImages.push(newUrl);
+              replaced.push(imageUrl);
+              savedBytes += blob.size - compressed.size;
+            } catch {
+              failed++;
+              nextImages.push(imageUrl);
+            }
+          }
+          if (replaced.length) {
+            await window.OmiSupabase.updateProduct(product.name, { image_url: window.OmiSupabase.serializeProductImages(nextImages) });
+            await window.OmiSupabase.deleteProductImages(replaced).catch(() => {});
+            optimized += replaced.length;
+          }
+        }
+        recordAudit("Optimizoi fotot", "Produktet", `${optimized} foto, -${(savedBytes / 1048576).toFixed(1)} MB`);
+        toast(optimized ? `${optimized} foto u optimizuan, u kursyen ${(savedBytes / 1048576).toFixed(1)} MB.${failed ? ` ${failed} nuk u përpunuan.` : ""}` : `Fotot janë tashmë të optimizuara.${failed ? ` ${failed} nuk u përpunuan.` : ""}`);
+        await refreshData();
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    });
 
     document.getElementById("useBestSellers").addEventListener("click", () => {
       const ids = [];
